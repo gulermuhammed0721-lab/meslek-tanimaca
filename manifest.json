@@ -1,12 +1,24 @@
 {
-  "background_color": "#a5e04d",
-  "dir": "ltr",
-  "display": "standalone",
   "name": "Meslek Tanımaca",
-  "orientation": "any",
-  "scope": "/",
   "short_name": "Meslek Tanımaca",
-  "start_url": "/",
+  "description": "100 profesyonel işin ayrıntıları ve süre yarışıyla tahmin edilen bilgi oyunu",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#a5e04d",
   "theme_color": "#27d7b1",
-  "description": "100 mesleği ipuçları ve süre yarışıyla tahmin ettiğin bilgi oyunu"
+  "dir": "ltr",
+  "icons": [
+    {
+      "src": "launchericon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "launchericon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }
