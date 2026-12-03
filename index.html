@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meslek Tanımaca - Görsel & İpucu Tahmin Oyunu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0b1120;
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Verdiğiniz meslek grubu görselini (image_b0c5a3.jpg) sayfa içine gömülü tam ekran arka plan olarak render eden katman */
+        .bg-professions-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            pointer-events: none;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 25%, #1e293b 0%, #0f172a 65%, #060b14 100%);
+        }
+
+        .bg-professions-backdrop svg {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 20%;
+            opacity: 0.42;
+            filter: saturate(1.08) contrast(1.04);
+        }
+
+        /* Metin okunabilirliğini koruyan hafif cam geçiş katmanı */
+        .bg-professions-scrim {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background: linear-gradient(
+                180deg,
+                rgba(9, 13, 22, 0.34) 0%,
+                rgba(11, 17, 32, 0.52) 55%,
+                rgba(9, 13, 22, 0.72) 100%
+            );
+        }
+
+        /* Özel cam efekti ve animasyonlar */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+        }
+
+        /* Özel cam efekti ve animasyonlar */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.80);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+        }
+
+        .clue-card {
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .clue-locked {
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px dashed rgba(148, 163, 184, 0.35);
+            cursor: pointer;
+        }
+
+        .clue-locked:hover {
+            background: rgba(30, 41, 59, 0.9);
+            border-color: #38bdf8;
+            transform: translateY(-2px);
+        }
+
+        .clue-unlocked {
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(99, 102, 241, 0.18));
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            animation: slideIn 0.4s ease-out forwards;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .animate-pop {
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .scene-frame {
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.45), 0 10px 25px -5px rgba(0,0,0,0.45);
+        }
+
+        /* Özelleştirilmiş Kaydırma Çubuğu */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+        ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 9999px; }
+    </style>
+</head>
+<body class="flex flex-col justify-between selection:bg-sky-500 selection:text-white">
+    <!-- Gömülü Meslek Grubu Tam Ekran Arka Planı (image_b0c5a3.jpg sahnesi) -->
+    <div class="bg-professions-backdrop" aria-hidden="true">
+        <svg viewBox="0 0 1440 810" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="bgStudioLight" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#f8fafc"/>
+                    <stop offset="68%" stop-color="#e2e8f0"/>
+                    <stop offset="100%" stop-color="#cbd5e1"/>
+                </linearGradient>
+                <linearGradient id="bgFloorShade" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#cbd5e1" stop-opacity="0.35"/>
+                    <stop offset="100%" stop-color="#64748b" stop-opacity="0.75"/>
+                </linearGradient>
+            </defs>
+
+            <!-- Aydınlık Stüdyo Zemini -->
+            <rect width="1440" height="810" fill="url(#bgStudioLight)"/>
+            <ellipse cx="720" cy="765" rx="640" ry="48" fill="url(#bgFloorShade)"/>
+
+            <!-- Arka Sıradaki Çalışanlar -->
+            <g id="bgBackRow">
+                <!-- Arka sol erkek çalışan -->
+                <circle cx="385" cy="185" r="42" fill="#f1c29b"/>
+                <path d="M343,178 C345,142 425,142 427,178 Z" fill="#475569"/>
+                <path d="M315,245 Q385,220 455,245 L475,540 L295,540 Z" fill="#e2e8f0"/>
+                <polygon points="385,248 375,365 385,380 395,365" fill="#991b1b"/>
+
+                <!-- Arka orta erkek çalışan -->
+                <circle cx="535" cy="168" r="40" fill="#ecc09a"/>
+                <path d="M495,162 C498,128 572,128 575,162 Z" fill="#334155"/>
+                <path d="M475,225 Q535,205 595,225 L615,520 L455,520 Z" fill="#cbd5e1"/>
+
+                <!-- Arka orta kadın çalışan -->
+                <circle cx="675" cy="195" r="42" fill="#f3c6a0"/>
+                <path d="M630,190 C628,138 722,138 720,190 C732,245 724,310 715,340 L635,340 C626,310 618,245 630,190 Z" fill="#3b2314"/>
+                <path d="M620,255 Q675,235 730,255 L750,620 L600,620 Z" fill="#1e293b"/>
+
+                <!-- Arka sağ kadın çalışan -->
+                <circle cx="1065" cy="182" r="41" fill="#f1c29b"/>
+                <path d="M1022,175 C1025,134 1105,134 1108,175 C1114,205 1106,230 1098,238 L1032,238 C1024,230 1016,205 1022,175 Z" fill="#4a2511"/>
+                <path d="M1010,242 Q1065,222 1120,242 L1135,630 L995,630 Z" fill="#f8fafc"/>
+                <polygon points="1030,242 1100,242 1110,630 1020,630" fill="#1e1b4b"/>
+            </g>
+
+            <!-- Ön Sıra 1: İş Kadını (Sol) -->
+            <g id="bgBusinessWoman">
+                <circle cx="220" cy="215" r="46" fill="#f3c6a0"/>
+                <path d="M172,208 C172,158 268,158 268,208 C275,245 268,285 256,305 L184,305 C172,285 165,245 172,208 Z" fill="#d97706"/>
+                <path d="M158,280 Q220,258 282,280 L292,475 L148,475 Z" fill="#312e81"/>
+                <polygon points="200,275 240,275 220,315" fill="#ffffff"/>
+                <rect x="154" y="475" width="132" height="150" rx="8" fill="#312e81"/>
+                <!-- Kollar kavuşturulmuş -->
+                <path d="M165,305 L245,355 L235,382 L155,335 Z" fill="#312e81"/>
+                <path d="M275,305 L188,365 L202,390 L285,332 Z" fill="#312e81"/>
+                <rect x="178" y="625" width="28" height="125" fill="#f3c6a0"/>
+                <rect x="234" y="625" width="28" height="125" fill="#f3c6a0"/>
+            </g>
+
+            <!-- Ön Sıra 2: Aşçı / Mutfak Görevlisi (Yeşil Önlük & Pano) -->
+            <g id="bgPrepCook">
+                <circle cx="348" cy="205" r="45" fill="#f1c29b"/>
+                <!-- Koyu başörtüsü/bone -->
+                <path d="M302,192 C305,152 391,152 394,192 C394,205 302,205 302,192 Z" fill="#334155"/>
+                <path d="M288,268 Q348,248 408,268 L422,740 L274,740 Z" fill="#ffffff"/>
+                <!-- Yeşil önlük -->
+                <path d="M306,272 L390,272 L404,610 L292,610 Z" fill="#65a30d"/>
+                <path d="M315,272 L322,225 M381,272 L374,225" stroke="#65a30d" stroke-width="10" stroke-linecap="round"/>
+                <!-- Elde tutulan beyaz pano -->
+                <g transform="translate(262, 335) rotate(-14)">
+                    <rect x="0" y="0" width="96" height="126" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="3"/>
+                    <rect x="34" y="-8" width="28" height="14" rx="4" fill="#64748b"/>
+                </g>
+            </g>
+
+            <!-- Ön Sıra 3: Şef (Aşçı Şapkası ve Çelik Tencere) -->
+            <g id="bgChef">
+                <circle cx="482" cy="182" r="46" fill="#f3c6a0"/>
+                <path d="M442,175 C445,142 519,142 522,175 Z" fill="#3f2314"/>
+                <!-- Kabarık Şef Şapkası -->
+                <path d="M440,145 C418,125 426,82 458,86 C468,62 496,62 506,86 C538,82 546,125 524,145 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
+                <rect x="442" y="135" width="80" height="24" rx="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+                <!-- Beyaz şef ceketi ve siyah pantolon -->
+                <path d="M412,245 Q482,225 552,245 L566,520 L398,520 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+                <rect x="405" y="520" width="154" height="225" fill="#18181b"/>
+                <!-- Çelik tencere -->
+                <rect x="432" y="370" width="102" height="78" rx="10" fill="#cbd5e1" stroke="#64748b" stroke-width="4"/>
+                <line x1="418" y1="388" x2="432" y2="388" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>
+                <line x1="534" y1="388" x2="548" y2="388" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>
+            </g>
+
+            <!-- Ön Sıra 4: Doktor (Beyaz Önlük ve Stetoskop) -->
+            <g id="bgDoctor">
+                <circle cx="662" cy="222" r="48" fill="#f3c6a0"/>
+                <path d="M612,216 C612,162 712,162 712,216 C722,262 714,315 702,335 L622,335 C610,315 602,262 612,216 Z" fill="#a16207"/>
+                <!-- İç kıyafet ve açık beyaz doktor önlüğü -->
+                <path d="M602,285 L722,285 L736,610 L588,610 Z" fill="#e2e8f0"/>
+                <path d="M582,290 L642,285 L636,745 L574,745 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                <path d="M682,285 L742,290 L750,745 L688,745 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                <!-- Stetoskop -->
+                <path d="M625,288 C615,355 645,395 662,395 C679,395 709,355 699,288" fill="none" stroke="#1e293b" stroke-width="7" stroke-linecap="round"/>
+                <circle cx="662" cy="405" r="11" fill="#475569" stroke="#1e293b" stroke-width="3"/>
+                <!-- Sol elde açık yeşil dosya -->
+                <rect x="688" y="345" width="76" height="104" rx="8" fill="#86efac" stroke="#22c55e" stroke-width="2"/>
+            </g>
+
+            <!-- Ön Sıra 5: Hemşire / Sağlık Ekibi -->
+            <g id="bgNurse">
+                <circle cx="775" cy="192" r="43" fill="#f1c29b"/>
+                <path d="M732,185 C735,144 815,144 818,185 C824,220 816,255 806,272 L744,272 C734,255 726,220 732,185 Z" fill="#ca8a04"/>
+                <path d="M725,258 Q775,238 825,258 L838,735 L712,735 Z" fill="#38bdf8"/>
+                <!-- Omuzda stetoskop -->
+                <path d="M742,262 C735,315 765,335 795,315" fill="none" stroke="#eab308" stroke-width="6" stroke-linecap="round"/>
+            </g>
+
+            <!-- Ön Sıra 6: Erkek Sağlık Görevlisi -->
+            <g id="bgMaleMedic">
+                <circle cx="888" cy="158" r="45" fill="#ecc09a"/>
+                <path d="M844,152 C848,112 928,112 932,152 Z" fill="#78350f"/>
+                <path d="M822,225 Q888,205 954,225 L968,735 L808,735 Z" fill="#60a5fa"/>
+                <path d="M852,228 C845,295 875,335 888,335 C901,335 931,295 924,228" fill="none" stroke="#1e3a8a" stroke-width="7" stroke-linecap="round"/>
+            </g>
+
+            <!-- Ön Sıra 7: İnşaat / Ölçüm Görevlisi (Sarı Baret & Su Terazisi) -->
+            <g id="bgBuilder">
+                <circle cx="968" cy="238" r="45" fill="#f3c6a0"/>
+                <path d="M925,232 C925,272 1011,272 1011,232 Z" fill="#eab308"/>
+                <!-- Sarı baret -->
+                <path d="M916,214 C916,162 1020,162 1020,214 Z" fill="#facc15" stroke="#ca8a04" stroke-width="3"/>
+                <rect x="908" y="208" width="120" height="12" rx="6" fill="#eab308"/>
+                <!-- Gri tişört ve kahverengi tulum -->
+                <path d="M905,295 L1031,295 L1042,450 L894,450 Z" fill="#94a3b8"/>
+                <path d="M912,355 L1024,355 L1048,750 L888,750 Z" fill="#b45309"/>
+                <rect x="922" y="295" width="22" height="90" fill="#92400e"/>
+                <rect x="992" y="295" width="22" height="90" fill="#92400e"/>
+                <!-- Sarı su terazisi -->
+                <g transform="translate(888, 392) rotate(24)">
+                    <rect x="0" y="0" width="195" height="28" rx="4" fill="#fde047" stroke="#ca8a04" stroke-width="3"/>
+                    <circle cx="55" cy="14" r="7" fill="#fef08a" stroke="#475569" stroke-width="2"/>
+                    <circle cx="140" cy="14" r="7" fill="#fef08a" stroke="#475569" stroke-width="2"/>
+                </g>
+            </g>
+
+            <!-- Ön Sıra 8: Tesisat / Teknik Usta (Sarı Baret & Boru Anahtarı) -->
+            <g id="bgTechWorker">
+                <circle cx="1142" cy="168" r="46" fill="#f1c29b"/>
+                <path d="M1100,162 C1104,126 1180,126 1184,162 Z" fill="#92400e"/>
+                <!-- Sarı baret -->
+                <path d="M1088,144 C1088,92 1196,92 1196,144 Z" fill="#facc15" stroke="#ca8a04" stroke-width="3"/>
+                <rect x="1080" y="138" width="124" height="12" rx="6" fill="#eab308"/>
+                <!-- Koyu iş tulumu -->
+                <path d="M1066,232 Q1142,212 1218,232 L1232,745 L1052,745 Z" fill="#334155"/>
+                <!-- İş eldiveni ve boru anahtarı -->
+                <path d="M1185,435 L1228,465 L1205,505 L1162,472 Z" fill="#d97706"/>
+                <g transform="translate(1195, 445) rotate(-32)">
+                    <rect x="0" y="8" width="110" height="16" rx="5" fill="#dc2626"/>
+                    <path d="M-22,2 L12,2 L12,30 L-22,30 L-22,22 L-4,22 L-4,10 L-22,10 Z" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+                </g>
+            </g>
+
+            <!-- Ön Sıra 9: Mağaza / Ofis Temsilcisi (Sağ) -->
+            <g id="bgRetailRep">
+                <circle cx="1282" cy="212" r="44" fill="#f3c6a0"/>
+                <path d="M1236,205 C1236,154 1328,154 1328,205 C1338,248 1330,295 1318,318 L1246,318 C1234,295 1226,248 1236,205 Z" fill="#1e1b4b"/>
+                <path d="M1230,275 Q1282,255 1334,275 L1344,525 L1220,525 Z" fill="#1e293b"/>
+                <!-- Kırmızı klasör -->
+                <rect x="1245" y="375" width="76" height="98" rx="6" fill="#dc2626"/>
+                <rect x="1238" y="525" width="88" height="92" rx="6" fill="#1e293b"/>
+                <rect x="1252" y="617" width="22" height="128" fill="#f3c6a0"/>
+                <rect x="1290" y="617" width="22" height="128" fill="#f3c6a0"/>
+            </g>
+        </svg>
+    </div>
+    <div class="bg-professions-scrim" aria-hidden="true"></div>
+
+    <!-- Üst Bilgi Çubuğu (Header) -->
+    <header class="w-full border-b border-white/10 bg-slate-950/75 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-sky-200 to-indigo-200 bg-clip-text text-transparent">
+                        MESLEK TANIMACA
+                    </h1>
+                    <p class="text-[11px] text-slate-300 font-medium hidden sm:block">99 Meslek • 4 Zorluk Seviyesi • Süreli & Klasik Mod</p>
+                </div>
+            </div>
+
+            <!-- Oyun İstatistikleri -->
+            <div id="hudPanel" class="hidden flex flex-wrap items-center gap-2 sm:gap-3">
+                <span id="hudDifficultyBadge" class="px-2.5 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                    NORMAL
+                </span>
+                <div id="hudTimerBox" class="hidden px-3 py-1.5 rounded-xl bg-slate-900/90 border border-white/15 flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span id="timerText" class="text-sm font-extrabold text-amber-400 tabular-nums">40s</span>
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-slate-800/80 border border-white/10 flex items-center gap-2">
+                    <span class="text-xs text-slate-400 font-medium">Tur</span>
+                    <span id="roundDisplay" class="text-sm font-bold text-sky-400">1 / 10</span>
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-slate-800/80 border border-white/10 flex items-center gap-2">
+                    <span class="text-xs text-slate-400 font-medium">Tur Puanı</span>
+                    <span id="potentialScoreDisplay" class="text-sm font-bold text-amber-400">1000</span>
+                </div>
+                <div class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500/20 to-teal-500/20 border border-emerald-500/30 flex items-center gap-2">
+                    <span class="text-xs text-emerald-300 font-medium">Skor</span>
+                    <span id="totalScoreDisplay" class="text-sm font-extrabold text-emerald-400">0</span>
+                </div>
+                <button id="soundToggleBtn" title="Sesi Aç/Kapat" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-white/10 text-slate-300 transition">
+                    <svg id="soundOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+                    </svg>
+                    <svg id="soundOffIcon" class="w-5 h-5 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75L19.5 12m0 0l2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <!-- Süreli Mod İlerleme Çubuğu -->
+        <div id="timerBarContainer" class="hidden w-full h-1.5 bg-slate-900">
+            <div id="timerProgressBar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-200" style="width: 100%"></div>
+        </div>
+    </header>
+
+    <!-- Ana İçerik Alanı -->
+    <main class="flex-grow flex items-center justify-center p-4 sm:p-6">
+        
+        <!-- 1. BAŞLANGIÇ EKRANI -->
+        <section id="startScreen" class="max-w-3xl w-full glass-panel rounded-3xl p-6 sm:p-9 text-center animate-pop">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-bold mb-4">
+                <span>99 Farklı Meslek • Yapay Zeka Zorluk Ayrıştırması</span>
+            </div>
+            <h2 class="text-3xl sm:text-4xl font-extrabold mb-2 tracking-tight">Mesleği Keşfetmeye Hazır Mısın?</h2>
+            <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6 max-w-2xl mx-auto">
+                Çalışma sahnesini incele, 4 kademeli ipuçlarını değerlendir ve mesleği tahmin et. Zorluk seviyesini ve süreli mod tercihini seçerek hemen başla!
+            </p>
+
+            <!-- Zorluk Seviyesi Seçimi -->
+            <div class="mb-6 text-left">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5 text-center">1. Zorluk Seviyesi Seçin</label>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                    <button type="button" data-diff="kolay" class="diff-select-btn p-3 rounded-2xl bg-slate-900/80 border border-white/10 hover:border-emerald-400/60 text-left transition">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="font-extrabold text-sm text-emerald-400">Kolay</span>
+                            <span class="text-[11px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-bold" id="count-kolay">25</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 leading-tight">Günlük hayattan tanıdık meslekler</p>
+                    </button>
+
+                    <button type="button" data-diff="normal" class="diff-select-btn p-3 rounded-2xl bg-sky-500/20 border-2 border-sky-400 text-left transition shadow-lg shadow-sky-500/10">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="font-extrabold text-sm text-sky-300">Normal</span>
+                            <span class="text-[11px] bg-sky-500/30 text-sky-200 px-1.5 py-0.5 rounded font-bold" id="count-normal">49</span>
+                        </div>
+                        <p class="text-[11px] text-slate-300 leading-tight">Teknik, kamu ve uzmanlık alanları</p>
+                    </button>
+
+                    <button type="button" data-diff="zor" class="diff-select-btn p-3 rounded-2xl bg-slate-900/80 border border-white/10 hover:border-amber-400/60 text-left transition">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="font-extrabold text-sm text-amber-400">Zor</span>
+                            <span class="text-[11px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold" id="count-zor">21</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 leading-tight">Nadir zanaatlar ve özel unvanlar</p>
+                    </button>
+
+                    <button type="button" data-diff="imkansiz" class="diff-select-btn p-3 rounded-2xl bg-slate-900/80 border border-white/10 hover:border-rose-400/60 text-left transition">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="font-extrabold text-sm text-rose-400">İmkansız</span>
+                            <span class="text-[11px] bg-rose-500/20 text-rose-300 px-1.5 py-0.5 rounded font-bold" id="count-imkansiz">4</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 leading-tight">Çok spesifik teknik ve uzun unvanlar</p>
+                    </button>
+
+                    <button type="button" data-diff="karisik" class="diff-select-btn col-span-2 sm:col-span-1 p-3 rounded-2xl bg-slate-900/80 border border-white/10 hover:border-purple-400/60 text-left transition">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="font-extrabold text-sm text-purple-400">Karışık</span>
+                            <span class="text-[11px] bg-purple-500/20 text-purple-300 px-1.5 py-0.5 rounded font-bold" id="count-karisik">99</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 leading-tight">Tüm seviyelerden rastgele havuz</p>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Süreli Mod & Tur Sayısı Ayarları -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-7">
+                <!-- Süreli Mod Anahtarı -->
+                <div class="p-4 rounded-2xl bg-slate-900/80 border border-white/10 flex items-center justify-between">
+                    <div class="text-left">
+                        <div class="text-sm font-bold text-white flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>Süreli Mod</span>
+                        </div>
+                        <div id="timedModeDesc" class="text-xs text-slate-400 mt-0.5">Kapalı • Rahat düşünme süresi</div>
+                    </div>
+                    <button type="button" id="timedModeToggle" aria-pressed="false" class="w-14 h-8 rounded-full bg-slate-700 p-1 transition-colors duration-200 flex items-center">
+                        <span id="timedToggleKnob" class="w-6 h-6 rounded-full bg-white shadow transform transition-transform duration-200"></span>
+                    </button>
+                </div>
+
+                <!-- Tur Sayısı Seçimi -->
+                <div class="p-4 rounded-2xl bg-slate-900/80 border border-white/10 flex items-center justify-between">
+                    <div class="text-left">
+                        <div class="text-sm font-bold text-white">Tur Sayısı</div>
+                        <div id="roundLimitNote" class="text-xs text-slate-400 mt-0.5">Oyun başına soru adedi</div>
+                    </div>
+                    <div class="inline-flex rounded-xl bg-slate-950/90 p-1 border border-white/10">
+                        <button type="button" data-rounds="5" class="round-select-btn px-3 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">5</button>
+                        <button type="button" data-rounds="10" class="round-select-btn px-3 py-1 rounded-lg text-xs font-bold bg-sky-500 text-white shadow transition">10</button>
+                        <button type="button" data-rounds="20" class="round-select-btn px-3 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">20</button>
+                    </div>
+                </div>
+            </div>
+
+            <button id="startGameBtn" class="w-full sm:w-auto px-12 py-4 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-500 to-purple-600 hover:from-sky-400 hover:to-purple-500 text-white font-extrabold text-lg shadow-xl shadow-indigo-500/30 transform hover:-translate-y-0.5 transition active:scale-95">
+                Oyuna Başla
+            </button>
+        </section>
+
+        <!-- 2. AKTİF OYUN EKRANI -->
+        <section id="gameScreen" class="hidden max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Sol Kolon: Görsel Sahne & Tahmin Alanı -->
+            <div class="lg:col-span-6 glass-panel rounded-3xl p-4 sm:p-6 flex flex-col gap-5">
+                <!-- Sahne Başlığı ve Harf İpucu Göstergesi -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span id="categoryPill" class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-400 bg-sky-500/10 border border-sky-500/20 px-3 py-1 rounded-full">
+                        <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+                        Meslek Sahnesi
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <span id="streakBadge" class="hidden text-xs font-bold text-amber-300 bg-amber-500/20 border border-amber-400/30 px-2.5 py-1 rounded-full">
+                            🔥 2x Seri
+                        </span>
+                        <span id="wordLengthBadge" class="text-xs font-bold text-slate-300 bg-slate-800/90 px-3 py-1 rounded-full border border-white/10">
+                            8 Harf
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Yüksek Kaliteli Vektör Sahne Çerçevesi (Hiçbir metin içermez) -->
+                <div id="sceneContainer" class="w-full aspect-[16/10] rounded-2xl overflow-hidden scene-frame bg-slate-900 relative flex items-center justify-center border border-white/10">
+                    <!-- SVG Sahne JS tarafından buraya enjekte edilecek -->
+                </div>
+
+                <!-- Kelime Harf Kutucukları -->
+                <div class="bg-slate-900/75 rounded-2xl p-3.5 border border-white/5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs text-slate-400 font-medium">Harf İpucu Tablosu</span>
+                        <button id="buyLetterBtn" class="text-xs font-semibold text-amber-400 hover:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 px-2.5 py-1 rounded-lg transition flex items-center gap-1">
+                            <span>+ Harf Al</span>
+                            <span class="opacity-80">(-100 Puan)</span>
+                        </button>
+                    </div>
+                    <div id="letterSlots" class="flex flex-wrap items-center justify-center gap-1.5 min-h-[38px]">
+                        <!-- Harf kutuları dinamik oluşturulur -->
+                    </div>
+                </div>
+
+                <!-- Tahmin Formu -->
+                <form id="guessForm" class="flex flex-col gap-3" autocomplete="off">
+                    <div class="relative flex items-center">
+                        <input 
+                            type="text" 
+                            id="guessInput" 
+                            placeholder="Mesleğin adını yazın..." 
+                            class="w-full bg-slate-950/90 border-2 border-slate-700 focus:border-sky-500 rounded-2xl px-4 py-3.5 pr-28 text-white placeholder-slate-500 font-semibold text-base focus:outline-none transition"
+                        />
+                        <button 
+                            type="submit" 
+                            id="submitGuessBtn"
+                            class="absolute right-2 px-5 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold text-sm shadow-lg transition active:scale-95"
+                        >
+                            Tahmin Et
+                        </button>
+                    </div>
+
+                    <!-- Geri Bildirim Mesajı -->
+                    <div id="feedbackBox" class="hidden rounded-xl px-4 py-2.5 text-sm font-semibold flex items-center justify-between">
+                        <span id="feedbackText"></span>
+                    </div>
+                </form>
+
+                <!-- Çoktan Seçmeli Alternatif Seçenekler -->
+                <div class="pt-1 border-t border-white/10">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <span class="text-xs text-slate-400 font-medium">Kararsız mı kaldın? Seçenekleri aç:</span>
+                        <button type="button" id="toggleChoicesBtn" class="text-xs text-sky-400 hover:underline font-semibold">
+                            4 Şık Göster (-150 Puan)
+                        </button>
+                    </div>
+                    <div id="choicesGrid" class="hidden grid-cols-2 gap-2">
+                        <!-- 4 seçenek dinamik eklenir -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sağ Kolon: 4 Kademeli İpuçları ve Tur Kontrolü -->
+            <div class="lg:col-span-6 glass-panel rounded-3xl p-4 sm:p-6 flex flex-col justify-between gap-5">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="text-lg sm:text-xl font-bold text-white">Kademeli İpuçları</h3>
+                            <p class="text-xs text-slate-400">Her yeni ipucu açıldığında tur puanı 250 azalır.</p>
+                        </div>
+                        <button id="revealNextClueBtn" class="px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18" />
+                            </svg>
+                            <span>Sonraki İpucu</span>
+                        </button>
+                    </div>
+
+                    <!-- 4 İpucu Kartı Listesi -->
+                    <div id="cluesContainer" class="flex flex-col gap-3">
+                        <!-- Dinamik olarak 4 kart oluşturulacak -->
+                    </div>
+                </div>
+
+                <!-- Alt Aksiyon Çubuğu -->
+                <div class="pt-4 border-t border-white/10 flex items-center justify-between gap-3">
+                    <button id="skipRoundBtn" class="px-4 py-2.5 rounded-xl bg-slate-800/80 hover:bg-rose-950/60 border border-white/10 hover:border-rose-500/40 text-slate-300 hover:text-rose-300 text-xs sm:text-sm font-semibold transition">
+                        Bilmiyorum / Pas Geç
+                    </button>
+
+                    <button id="nextRoundBtn" class="hidden px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-sm shadow-lg shadow-emerald-500/20 transition flex items-center gap-2">
+                        <span>Sonraki Mesleğe Geç</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. TUR SONU / CEVAP AÇIKLAMA MODAL KARTI -->
+        <div id="roundResultModal" class="hidden fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="max-w-md w-full glass-panel rounded-3xl p-6 sm:p-8 text-center animate-pop border border-white/15">
+                <div id="resultIconWrapper" class="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center">
+                    <!-- Dinamik ikon -->
+                </div>
+                <h3 id="resultTitle" class="text-2xl font-extrabold mb-1">Tebrikler!</h3>
+                <p id="resultSubtitle" class="text-slate-300 text-sm mb-4">Doğru mesleği buldun.</p>
+                
+                <div class="bg-slate-900/90 rounded-2xl p-4 mb-5 border border-white/10">
+                    <div class="text-xs text-slate-400 uppercase tracking-wider mb-1">Doğru Cevap</div>
+                    <div id="resultProfessionName" class="text-xl sm:text-2xl font-extrabold text-sky-400 mb-2">RADYOLOG</div>
+                    <p id="resultProfessionDesc" class="text-xs text-slate-300 leading-relaxed"></p>
+                </div>
+
+                <div class="flex items-center justify-center gap-3 mb-6">
+                    <div class="px-3.5 py-2 rounded-xl bg-slate-800/80 border border-white/5">
+                        <span class="text-[11px] text-slate-400 block">Kazanılan</span>
+                        <span id="resultEarnedPoints" class="text-lg font-extrabold text-amber-400">+1000</span>
+                    </div>
+                    <div id="resultSpeedBonusBox" class="hidden px-3.5 py-2 rounded-xl bg-slate-800/80 border border-white/5">
+                        <span class="text-[11px] text-slate-400 block">Hız Bonusu</span>
+                        <span id="resultSpeedBonus" class="text-lg font-extrabold text-sky-400">+150</span>
+                    </div>
+                    <div class="px-3.5 py-2 rounded-xl bg-slate-800/80 border border-white/5">
+                        <span class="text-[11px] text-slate-400 block">Toplam Skor</span>
+                        <span id="resultTotalPoints" class="text-lg font-extrabold text-emerald-400">1000</span>
+                    </div>
+                </div>
+
+                <button id="modalNextBtn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold text-base shadow-lg transition">
+                    Devam Et
+                </button>
+            </div>
+        </div>
+
+        <!-- 4. OYUN SONU ÖZET EKRANI -->
+        <section id="endScreen" class="hidden max-w-3xl w-full glass-panel rounded-3xl p-6 sm:p-10 text-center animate-pop">
+            <div class="w-20 h-20 mx-auto mb-4 rounded-2xl bg-gradient-to-tr from-amber-400 to-orange-500 flex items-center justify-center shadow-xl shadow-amber-500/30">
+                <svg class="w-11 h-11 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 01-.982-3.172M9.497 14.25a7.454 7.454 0 00.981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 007.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 002.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 012.916.52 6.003 6.003 0 01-5.395 4.972m0 0a6.726 6.726 0 01-2.749 1.35m0 0a6.772 6.772 0 01-3.044 0" />
+                </svg>
+            </div>
+            <h2 class="text-3xl sm:text-4xl font-extrabold mb-1">Oyun Tamamlandı!</h2>
+            <p id="finalRankText" class="text-sky-400 font-bold text-lg mb-1">Usta Meslek Dedektifi</p>
+            <p id="finalModeInfo" class="text-xs text-slate-400 mb-6">Normal Mod • Klasik Süre</p>
+
+            <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-8">
+                <div class="p-4 rounded-2xl bg-slate-900/80 border border-white/10">
+                    <div class="text-xs text-slate-400 mb-1">Toplam Skor</div>
+                    <div id="finalTotalScore" class="text-2xl sm:text-3xl font-extrabold text-emerald-400">0</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-900/80 border border-white/10">
+                    <div class="text-xs text-slate-400 mb-1">Doğru Bilinen</div>
+                    <div id="finalCorrectCount" class="text-2xl sm:text-3xl font-extrabold text-sky-400">0 / 10</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-900/80 border border-white/10">
+                    <div class="text-xs text-slate-400 mb-1">Başarı Oranı</div>
+                    <div id="finalAccuracy" class="text-2xl sm:text-3xl font-extrabold text-amber-400">%0</div>
+                </div>
+            </div>
+
+            <!-- Tur Geçmişi Özeti -->
+            <div class="text-left mb-8">
+                <h4 class="text-sm font-bold text-slate-300 uppercase tracking-wider mb-3">Tur Özeti</h4>
+                <div id="summaryHistoryList" class="max-h-56 overflow-y-auto flex flex-col gap-2 pr-1">
+                    <!-- Dinamik tur listesi -->
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button id="backToMenuBtn" class="px-6 py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-white font-bold text-base transition">
+                    Mod Değiştir
+                </button>
+                <button id="playAgainBtn" class="px-10 py-4 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-500 to-purple-600 hover:from-sky-400 hover:to-purple-500 text-white font-bold text-base shadow-xl transition transform hover:-translate-y-0.5">
+                    Aynı Modda Tekrar Oyna
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Alt Bilgi -->
+    <footer class="w-full py-3.5 text-center text-xs text-slate-400 bg-slate-950/60 border-t border-white/5">
+        Meslek Tanımaca • 99 Meslek Havuzu • Kolay, Normal, Zor ve İmkansız Modlar
+    </footer>
+
+    <script>
+        /**
+         * SES MOTORU (Web Audio API)
+         */
+        class SoundEngine {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+            }
+            playTone(freq, type, duration, delay = 0, gainVal = 0.1) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+                gain.gain.setValueAtTime(gainVal, this.ctx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(this.ctx.currentTime + delay);
+                osc.stop(this.ctx.currentTime + delay + duration);
+            }
+            playClick() { this.playTone(520, 'sine', 0.08, 0, 0.07); }
+            playTick() { this.playTone(880, 'sine', 0.04, 0, 0.05); }
+            playClueUnlock() {
+                this.playTone(440, 'triangle', 0.12, 0, 0.09);
+                this.playTone(660, 'triangle', 0.18, 0.08, 0.09);
+            }
+            playWrong() {
+                this.playTone(220, 'sawtooth', 0.16, 0, 0.09);
+                this.playTone(175, 'sawtooth', 0.22, 0.12, 0.09);
+            }
+            playSuccess() {
+                this.playTone(523.25, 'sine', 0.14, 0, 0.11);
+                this.playTone(659.25, 'sine', 0.14, 0.1, 0.11);
+                this.playTone(783.99, 'sine', 0.14, 0.2, 0.11);
+                this.playTone(1046.50, 'sine', 0.35, 0.3, 0.14);
+            }
+            playGameOver() {
+                this.playTone(587.33, 'triangle', 0.18, 0, 0.11);
+                this.playTone(659.25, 'triangle', 0.18, 0.15, 0.11);
+                this.playTone(783.99, 'triangle', 0.18, 0.3, 0.11);
+                this.playTone(1046.50, 'triangle', 0.45, 0.45, 0.14);
+            }
+        }
+        const sound = new SoundEngine();
+
+        /**
+         * TEMATİK VEKTÖR SAHNE OLUŞTURUCU (Metinsiz, zengin görsel illüstrasyonlar)
+         */
+        const SCENE_TEMPLATES = {
+            medical: (c1 = '#0284c7', c2 = '#38bdf8') => `
+                <svg viewBox="0 0 800 500" class="w-full h-full object-cover">
+                    <rect width="800" height="500" fill="#0f172a"/>
+                    <rect x="45" y="45" width="710" height="320" rx="18" fill="#1e293b" stroke="${c2}" stroke-width="2" stroke-opacity="0.3"/>
+                    <!-- Monitör ve EKG / Tarama Görüntüsü -->
+                    <rect x="95" y="85" width="290" height="210" rx="14" fill="#020617" stroke="#475569" stroke-width="4"/>
+                    <polyline points="115,195 165,195 185,145 205,245 225,170 245,205 270,195 365,195" fill="none" stroke="${c2}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="330" cy="125" r="14" fill="${c1}" opacity="0.8"/>
+                    <!-- Tıbbi Tarama / Analiz Ünitesi -->
+                    <circle cx="565" cy="200" r="95" fill="none" stroke="#334155" stroke-width="26"/>
+                    <circle cx="565" cy="200" r="65" fill="none" stroke="${c2}" stroke-width="6" stroke-dasharray="20 12"/>
+                    <rect x="475" y="255" width="180" height="24" rx="8" fill="#94a3b8"/>
+                    <!-- Alt Tezgah ve Sağlık Sembolü -->
+                    <rect y="365" width="800" height="135" fill="#1e293b"/>
+                    <rect x="640" y="395" width="64" height="64" rx="14" fill="${c1}"/>
+                    <rect x="665" y="407" width="14" height="40" rx="3" fill="#ffffff"/>
+                    <rect x="652" y="420" width="40" height="14" rx="3" fill="#ffffff"/>
+                </svg>`,
+            law_admin: (c1 = '#b45309', c2 = '#f59e0b') => `
+                <svg viewBox="0 0 800 500" class="w-full h-full object-cover">
+                    <rect width="800" height="500" fill="#1c1917"/>
+                    <!-- Ahşap Mahkeme / Makam Duvarı -->
+                    <rect x="50" y="40" width="700" height="310" rx="16" fill="#292524" stroke="#44403c" stroke-width="3"/>
+                    <!-- Adalet Terazisi veya Resmi Mühür -->
+                    <g transform="translate(220, 185)">
+                        <rect x="-6" y="-85" width="12" height="175" rx="4" fill="${c2}"/>
+                        <rect x="-55" y="85" width="110" height="16" rx="6" fill="${c1}"/>
+                        <line x1="-95" y1="-65" x2="95" y2="-65" stroke="${c2}" stroke-width="8" stroke-linecap="round"/>
+                        <path d="M-125,-15 L-65,-15 L-95,-65 Z" fill="none" stroke="#fde68a" stroke-width="3"/>
+                        <path d="M65,-15 L125,-15 L95,-65 Z" fill="none" stroke="#fde68a" stroke-width="3"/>
+                        <path d="M-130,-15 Q-95,12 -60,-15 Z" fill="${c2}"/>
+                        <path d="M60,-15 Q95,12 130,-15 Z" fill="${c2}"/>
+                    </g>
+                    <!-- Resmi Dosya Klasörleri ve Tokmak -->
+                    <rect y="350" width="800" height="150" fill="#451a03"/>
+                    <rect x="440" y="295" width="170" height="55" rx="8" fill="#78350f" stroke="#92400e" stroke-width="3"/>
+                    <rect x="455" y="265" width="140" height="30" rx="6" fill="#f8fafc"/>
+                    <g transform="translate(530, 215) rotate(-25)">
+                        <rect x="20" y="20" width="12" height="75" rx="4" fill="#d97706"/>
+                        <rect x="0" y="0" width="52" height="26" rx="6" fill="#b45309"/>
+                    </g>
+                </svg>`,
+            media_art: (c1 = '#7c3aed', c2 = '#c084fc') => `
+                <svg viewBox="0 0 800 500" class="w-full h-full object-cover">
+                    <rect width="800" height="500" fill="#0f0722"/>
+                    <!-- Sahne Spot Işıkları -->
+                    <polygon points="150,0 320,380 40,380" fill="rgba(192, 132, 252, 0.14)"/>
+                    <polygon points="650,0 760,380 480,380" fill="rgba(56, 189, 248, 0.14)"/>
+                    <!-- Stüdyo Kamerası / Sahne Ekipmanı -->
+                    <rect x="130" y="165" width="180" height="115" rx="16" fill="#1e1b4b" stroke="${c2}" stroke-width="3"/>
+                    <circle cx="175" cy="135" r="32" fill="#312e81" stroke="#6366f1" stroke-width="4"/>
+                    <circle cx="245" cy="135" r="32" fill="#312e81" stroke="#6366f1" stroke-width="4"/>
+                    <polygon points="310,195 365,170 365,275 310,250" fill="#4338ca"/>
+                    <!-- Mikrofon ve Ses Dalgaları -->
+                    <rect x="525" y="150" width="44" height="80" rx="22" fill="#e2e8f0" stroke="${c1}" stroke-width="4"/>
+                    <path d="M505,205 A42,42 0 0,0 589,205" fill="none" stroke="#94a3b8" stroke-width="6"/>
+                    <line x1="547" y1="247" x2="547" y2="365" stroke="#94a3b8" stroke-width="8"/>
+                    <ellipse cx="547" cy="365" rx="45" ry="12" fill="#475569"/>
+                    <path d="M615,165 Q635,190 615,215 M635,150 Q665,190 635,230" fill="none" stroke="${c2}" stroke-width="4" stroke-linecap="round"/>
+                    <rect y="375" width="800" height="125" fill="#1e1b4b"/>
+                </svg>`,
+            food_trade: (c1 = '#d97706', c2 = '#fbbf24') => `
+                <svg viewBox="0 0 800 500" class="w-full h-full object-cover">
+                    <rect width="800" height="500" fill="#27170c"/>
+                    <!-- Tente / Tezgah Üstü -->
+                    <path d="M40,60 L760,60 L730,130 L70,130 Z" fill="${c1}"/>
+                    <rect x="90" y="130" width="620" height="220" fill="#451a03"/>
+                    <!-- Tezgah Üzeri Ürünler ve Terazi -->
+                    <rect x="50" y="340" width="700" height="160" rx="12" fill="#78350f"/>
+                    <rect x="50" y="340" width="700" height="18" fill="${c2}"/>
+                    <!-- Vitrin Fanusu / Kazan -->
+                    <path d="M160,340 A95,95 0 0,1 350,340 Z" fill="rgba(254, 243, 199, 0.25)" stroke="#fde68a" stroke-width="4"/>
+                    <circle cx="220" cy="315" r="22" fill="#f59e0b"/>
+                    <circle cx="260" cy="305" r="24" fill="#ea580c"/>
+                    <circle cx="295" cy="318" r="20" fill="#facc15"/>
+                    <!-- Geleneksel veya Dijital Terazi -->
+                    <rect x="490" y="290" width="140" height="50" rx="10" fill="#e2e8f0"/>
+                    <rect x="470" y="275" width="180" height="14" rx="5" fill="#94a3b8"/>
+                    <circle cx="560" cy="315" r="14" fill="#0f172a"/>
+                </svg>`,
+            craft_industry: (c1 = '#0284c7', c2 = '#94a3b8') => `
+                <svg viewBox="0 0 800 500" class="w-full h-full object-cover">
+                    <rect width="800" height="500" fill="#18181b"/>
+                    <!-- Atölye / Fabrika Dişlileri -->
+                    <circle cx="190" cy="165" r="62" fill="none" stroke="#3f3f46" stroke-width="18" stroke-dasharray="22 14"/>
+                    <circle cx="190" cy="165" r="28" fill="#27272a" stroke="${c1}" stroke-width="5"/>
+                    <circle cx="295" cy="235" r="42" fill="none" stroke="#52525b" stroke-width="14" stroke-dasharray="16 10"/>
+                    <!-- Çalışma Tezgahı ve El Aletleri -->
+                    <rect y="355" width="800" height="145" fill="#27272a"/>
+                    <rect y="355" width="800" height="16" fill="${c1}"/>
+                    <!-- Anahtar / Kesici / Ölçüm Aleti -->
+                    <g transform="translate(460, 175) rotate(25)">
+                        <rect x="0" y="20" width="22" height="145" rx="8" fill="${c2}"/>
+                        <circle cx="11" cy="20" r="26" fill="${c2}"/>
+                        <circle cx="11" cy="14" r="11" fill="#18181b"/>
+                    </g>
+                    <!-- Koruyucu Baret / Gözlük -->
+                    <path d="M550,340 C550,275 670,275 670,340 Z" fill="#facc15"/>
+                    <rect x="535" y="336" width="150" height="14" rx="6" fill="#eab308"/>
+                </svg>`,
+            textile_fashion: (c1 = '#db2777', c2 = '#f472b6') => `
+                <svg viewBox="0 0 800 500" class="w-full h-full object-cover">
+                    <rect width="800" height="500" fill="#1f1224"/>
+                    <!-- Terzi / Tekstil Mankeni -->
+                    <g transform="translate(210, 105)">
+                        <line x1="60" y1="190" x2="60" y2="275" stroke="#94a3b8" stroke-width="8"/>
+                        <line x1="25" y1="275" x2="95" y2="275" stroke="#94a3b8" stroke-width="8" stroke-linecap="round"/>
+                        <path d="M25,40 L95,40 L110,115 L85,145 L105,195 L15,195 L35,145 L10,115 Z" fill="${c1}" stroke="${c2}" stroke-width="3"/>
+                        <circle cx="60" cy="24" r="14" fill="#f59e0b"/>
+                    </g>
+                    <!-- İplik Makaraları ve Makas -->
+                    <rect y="375" width="800" height="125" fill="#31102f"/>
+                    <rect x="430" y="285" width="46" height="85" rx="6" fill="#38bdf8"/>
+                    <rect x="422" y="278" width="62" height="10" rx="3" fill="#d97706"/>
+                    <rect x="422" y="365" width="62" height="10" rx="3" fill="#d97706"/>
+                    <rect x="515" y="300" width="42" height="70" rx="6" fill="#facc15"/>
+                    <rect x="508" y="293" width="56" height="9" rx="3" fill="#d97706"/>
+                    <!-- Terzi Makası -->
+                    <circle cx="635" cy="335" r="18" fill="none" stroke="#e2e8f0" stroke-width="6"/>
+                    <circle cx="675" cy="335" r="18" fill="none" stroke="#e2e8f0" stroke-width="6"/>
+                    <polygon points="642,320 655,235 668,320" fill="#cbd5e1"/>
+                </svg>`,
+            tech_science: (c1 = '#0ea5e9', c2 = '#22d3ee') => `
+                <svg viewBox="0 0 800 500" class="w-full h-full object-cover">
+                    <rect width="800" height="500" fill="#061224"/>
+                    <!-- Sunucu / Bilgisayar / Laboratuvar Ekranları -->
+                    <rect x="90" y="95" width="240" height="295" rx="14" fill="#0f172a" stroke="#334155" stroke-width="4"/>
+                    <rect x="115" y="125" width="190" height="45" rx="8" fill="#1e293b"/>
+                    <circle cx="140" cy="147" r="7" fill="#22c55e"/>
+                    <circle cx="165" cy="147" r="7" fill="${c2}"/>
+                    <rect x="115" y="190" width="190" height="45" rx="8" fill="#1e293b"/>
+                    <circle cx="140" cy="212" r="7" fill="#22c55e"/>
+                    <circle cx="165" cy="212" r="7" fill="#f59e0b"/>
+                    <rect x="115" y="255" width="190" height="45" rx="8" fill="#1e293b"/>
+                    <circle cx="140" cy="277" r="7" fill="${c2}"/>
+                    <!-- Ana Monitör ve Ağ Bağlantıları -->
+                    <rect x="390" y="115" width="320" height="205" rx="14" fill="#0f172a" stroke="${c1}" stroke-width="4"/>
+                    <circle cx="550" cy="215" r="55" fill="none" stroke="${c2}" stroke-width="3" stroke-dasharray="10 8"/>
+                    <circle cx="550" cy="215" r="22" fill="${c1}"/>
+                    <rect x="515" y="320" width="70" height="45" fill="#475569"/>
+                    <rect x="470" y="365" width="160" height="14" rx="6" fill="#64748b"/>
+                    <rect y="385" width="800" height="115" fill="#0f172a"/>
+                </svg>`,
+            transport_sea: (c1 = '#0369a1', c2 = '#38bdf8') => `
+                <svg viewBox="0 0 800 500" class="w-full h-full object-cover">
+                    <defs>
+                        <linearGradient id="trSky" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#0c4a6e"/>
+                            <stop offset="100%" stop-color="#7dd3fc"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="800" height="310" fill="url(#trSky)"/>
+                    <rect y="300" width="800" height="200" fill="#1e293b"/>
+                    <!-- Yol / Deniz Ufuk Çizgisi -->
+                    <line x1="0" y1="395" x2="800" y2="395" stroke="#facc15" stroke-width="6" stroke-dasharray="36 28"/>
+                    <!-- Direksiyon / Dümen ve Pusula Göstergesi -->
+                    <circle cx="400" cy="255" r="105" fill="none" stroke="#0f172a" stroke-width="22"/>
+                    <circle cx="400" cy="255" r="32" fill="#334155" stroke="${c2}" stroke-width="4"/>
+                    <line x1="295" y1="255" x2="505" y2="255" stroke="#0f172a" stroke-width="18"/>
+                    <line x1="400" y1="255" x2="400" y2="360" stroke="#0f172a" stroke-width="18"/>
+                    <!-- Hız / Rota Kadranı -->
+                    <circle cx="645" cy="255" r="55" fill="#0f172a" stroke="#94a3b8" stroke-width="5"/>
+                    <line x1="645" y1="255" x2="675" y2="225" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
+                </svg>`,
+            nature_animal: (c1 = '#15803d', c2 = '#4ade80') => `
+                <svg viewBox="0 0 800 500" class="w-full h-full object-cover">
+                    <rect width="800" height="310" fill="#0ea5e9"/>
+                    <circle cx="660" cy="95" r="42" fill="#fde047"/>
+                    <path d="M0,310 Q220,250 450,305 T800,285 L800,500 L0,500 Z" fill="${c1}"/>
+                    <rect y="360" width="800" height="140" fill="#166534"/>
+                    <!-- Çitler ve Doğal Yaşam Detayları -->
+                    <rect x="110" y="295" width="16" height="90" rx="4" fill="#92400e"/>
+                    <rect x="210" y="295" width="16" height="90" rx="4" fill="#92400e"/>
+                    <rect x="310" y="295" width="16" height="90" rx="4" fill="#92400e"/>
+                    <rect x="90" y="315" width="260" height="12" rx="4" fill="#b45309"/>
+                    <rect x="90" y="348" width="260" height="12" rx="4" fill="#b45309"/>
+                    <!-- Ağaç / Bitki Silüeti -->
+                    <rect x="565" y="265" width="24" height="110" fill="#78350f"/>
+                    <circle cx="577" cy="225" r="65" fill="${c2}"/>
+                    <circle cx="535" cy="245" r="45" fill="#22c55e"/>
+                    <circle cx="618" cy="245" r="45" fill="#22c55e"/>
+                </svg>`,
+            military_security: (c1 = '#1e3a8a', c2 = '#60a5fa') => `
+                <svg viewBox="0 0 800 500" class="w-full h-full object-cover">
+                    <rect width="800" height="500" fill="#0f172a"/>
+                    <!-- Koruma Kalkanı ve Yıldız Rütbe -->
+                    <path d="M400,85 L540,140 L540,265 C540,355 400,425 400,425 C400,425 260,355 260,265 L260,140 Z" fill="${c1}" stroke="#facc15" stroke-width="6"/>
+                    <polygon points="400,165 422,225 485,225 435,262 452,322 400,285 348,322 365,262 315,225 378,225" fill="#facc15"/>
+                    <!-- Dürbün / Radar Dalgaları -->
+                    <circle cx="400" cy="250" r="195" fill="none" stroke="${c2}" stroke-width="2" stroke-dasharray="12 12" opacity="0.4"/>
+                </svg>`
+        };
+
+        /**
+         * 99 MESLEKLİK YAPAY ZEKA ZORLUK AYRIŞTIRMALI VERİTABANI
+         * Zorluklar: 'kolay', 'normal', 'zor', 'imkansiz'
+         */
+        const RAW_PROFESSIONS = [
+            // --- KOLAY (25 Meslek) ---
+            { name: 'RESSAM', diff: 'kolay', tpl: 'media_art', desc: 'Tuval, kağıt veya çeşitli yüzeyler üzerine boya ve fırça kullanarak görsel sanat eserleri üreten sanatçıdır.', clues: ['Atölyemde şövale, palet, fırçalar ve rengarenk yağlı boya tüpleri bulunur.', 'Doğa manzaralarını, portreleri veya soyut duyguları renklere dönüştürürüm.', 'Mona Lisa veya Kaplumbağa Terbiyecisi gibi eserleri ortaya çıkaran sanat dalını icra ederim.', 'Tuval üzerine resim yapan sanatçıyım.'] },
+            { name: 'ŞOFÖR', diff: 'kolay', tpl: 'transport_sea', desc: 'Motorlu kara taşıtlarını kullanarak yolcu veya yük taşımacılığı yapan sürücüdür.', clues: ['Mesaim boyunca direksiyon başında, trafik kurallarına uyarak yolculuk yaparım.', 'Otobüs, kamyon, makam aracı veya servis minibüsü gibi farklı araçları kullanabilirim.', 'Yolcuları veya yükleri gidecekleri adrese güvenli ve zamanında ulaştırmak görevimdir.', 'Motorlu taşıtları profesyonel olarak kullanan sürücüyüm.'] },
+            { name: 'TAKSİCİ', diff: 'kolay', tpl: 'transport_sea', desc: 'Ticari taksi ile yolcuları istedikleri noktaya ücret karşılığında ulaştıran sürücüdür.', clues: ['Kullandığım aracın tepesinde ışıklı bir tabela ve içinde taksimetre bulunur.', 'Şehrin tüm cadde, sokak ve kestirme yollarını çok iyi bilirim.', 'Duraklarda bekler ya da el kaldıran yolcuları aracıma alarak istedikleri adrese götürürüm.', 'Sarı veya turkuaz renkli ticari araçlarla şehir içi yolcu taşıyan sürücüyüm.'] },
+            { name: 'ŞARKICI', diff: 'kolay', tpl: 'media_art', desc: 'Müzik eşliğinde sesini kullanarak şarkılar seslendiren sahne ve stüdyo sanatçısıdır.', clues: ['Konser sahnelerinde binlerce dinleyicinin karşısına çıkar, kayıt stüdyolarında albüm okurum.', 'En önemli enstrümanım kendi ses tellerim ve nefes kontrolümdür.', 'Elimde mikrofonla besteleri ve güfteleri duygulu bir şekilde yorumlarım.', 'Müzik eşliğinde şarkı söyleyen ses sanatçısıyım.'] },
+            { name: 'SİMİTÇİ', diff: 'kolay', tpl: 'food_trade', desc: 'Susamlı hamur halkalarını pişiren veya seyyar tezgahlarda satan esnaftır.', clues: ['Sabahın erken saatlerinde fırından yeni çıkmış çıtır ve sıcak ürünlerimle sokaklarda yerimi alırım.', 'Camlı kırmızı tezgahım veya başımın üzerinde taşıdığım tepsiyle tanınırım.', 'Yanında çay ve üçgen peynirle birlikte kahvaltıların vazgeçilmez lezzetini sunarım.', 'Üzeri bol susamlı, halka şeklindeki geleneksel unlu mamulü satan kişiyim.'] },
+            { name: 'SU TESİSATÇISI', diff: 'kolay', tpl: 'craft_industry', desc: 'Binaların temiz su, pis su ve ısıtma boru sistemlerini kuran ve onaran ustadır.', clues: ['Çantamda boru anahtarı, teflon bant, conta ve kaynak makinesi taşırım.', 'Damlatan muslukları, tıkanan giderleri ve patlayan boruları onarırım.', 'Banyo, mutfak ve kalorifer hatlarının su sızdırmadan çalışmasını sağlarım.', 'Binalardaki su borusu ve vana sistemlerini döşeyip tamir eden ustayım.'] },
+            { name: 'SİHİRBAZ', diff: 'kolay', tpl: 'media_art', desc: 'El çabukluğu ve optik yanılsamalarla izleyicilere olağanüstü gösteriler sunan sahne sanatçısıdır.', clues: ['Siyah silindir şapkam, pelerinim ve sihirli değneğim en bilinen sahne aksesuarlarımdır.', 'İskambil kağıtları, ipek mendiller ve bozuk paralarla akıl almaz illüzyonlar yaparım.', 'İzleyicilerin gözü önünde nesneleri yok edip başka bir yerden ortaya çıkarırım.', 'El çabukluğu ve sahne hileleriyle illüzyon gösterisi yapan sanatçıyım.'] },
+            { name: 'SAATÇİ', diff: 'kolay', tpl: 'craft_industry', desc: 'Kol, duvar ve masa saatlerinin satışını ve mekanik bakımını yapan esnaftır.', clues: ['Dükkanımda yüzlerce farklı boyutta mekanik, dijital ve sarkaclı zaman ölçer bulunur.', 'Biten saat pillerini değiştirir, kopan kayışları yeniler ve ince ayar yaparım.', 'İnsanların zamanı doğru takip etmesini sağlayan aksesuarları satar ve ilgilenirim.', 'Zamanı gösteren kol ve duvar saatlerinin ticaretini yapan kişiyim.'] },
+            { name: 'SEKRETER', diff: 'kolay', tpl: 'law_admin', desc: 'Bir yöneticinin veya kurumun randevu, telefon ve yazışma trafiğini düzenleyen büro görevlisidir.', clues: ['Yöneticimin günlük toplantı takvimini, seyahat planlarını ve randevularını düzenlerim.', 'Kuruma gelen telefonları karşılar, misafirleri yönlendirir ve resmi yazışmaları dosyalarım.', 'Ofis düzeninin ve iletişim akışının aksamadan yürümesini sağlayan ilk temas noktasıyım.', 'Yönetici asistanlığı ve büro koordinasyonu yürüten ofis çalışanıyım.'] },
+            { name: 'SPİKER', diff: 'kolay', tpl: 'media_art', desc: 'Televizyon ve radyo bültenlerinde haberleri ve metinleri akıcı diksiyonla okuyan yayıncıdır.', clues: ['Canlı yayın stüdyosunda kameraların karşısına geçer, promter ekranından metinleri okurum.', 'Kusursuz bir Türkçe diksiyon, doğru vurgu ve tonlama mesleğimin temelidir.', 'Ana haber bültenlerini veya son dakika gelişmelerini izleyicilere aktarırım.', 'Televizyon ve radyoda haber bülteni sunan yayıncıyım.'] },
+            { name: 'SUNUCU', diff: 'kolay', tpl: 'media_art', desc: 'Televizyon programlarını, yarışmaları veya sahne etkinliklerini yöneten ve takdim eden kişidir.', clues: ['Yarışma programlarında, ödül törenlerinde veya talk-show sahnelerinde seyirciyle etkileşim kurarım.', 'Konukları sahneye davet eder, programın akışını enerjik bir şekilde yönetirim.', 'Doğaçlama yeteneğim ve mikrofon hakimiyetimle etkinliğin temposunu belirlerim.', 'Televizyon şovlarını veya sahne organizasyonlarını takdim eden kişiyim.'] },
+            { name: 'SAVCI', diff: 'kolay', tpl: 'law_admin', desc: 'Kamu adına suçları soruşturan, delilleri toplayan ve mahkemede iddianame sunan hukukçudur.', clues: ['Adliye sarayında görev yapar, kolluk kuvvetleriyle birlikte suç olaylarını soruştururum.', 'Topladığım deliller ışığında şüpheli hakkında iddianame hazırlayarak kamu davası açarım.', 'Duruşma salonunda siyah-kırmızı cübbemle devleti ve kamu düzenini temsil ederim.', 'Suçları araştırıp mahkemede iddia makamını temsil eden hukuk insanıyım.'] },
+            { name: 'SUBAY', diff: 'kolay', tpl: 'military_security', desc: 'Silahlı kuvvetlerde teğmenden generale kadar rütbelere sahip komuta kademesi askeridir.', clues: ['Harp okullarından mezun olarak ordunun kara, deniz veya hava kuvvetlerinde komuta görevi alırım.', 'Omuzumda yıldızlar veya rütbe işaretleri taşıyan üniformamla birlikleri sevk ve idare ederim.', 'Askeri eğitim, disiplin ve yurt savunması planlamasında liderlik üstlenirim.', 'Silahlı kuvvetlerde komuta yetkisine sahip rütbeli askerim.'] },
+            { name: 'TEĞMEN', diff: 'kolay', tpl: 'military_security', desc: 'Harp okulundan yeni mezun olmuş, subaylık sınıfının ilk basamağındaki askeri rütbelidir.', clues: ['Subaylık kariyerinin ilk basamağında yer alan askeri rütbeye sahibim.', 'Genellikle bir takımın komutanı olarak askerlerin eğitim ve disiplininden sorumluyum.', 'Üniformamın omuz kısmında tek yıldız bulunur; bir üst rütbem üsteğmenliktir.', 'Orduda subay sınıfının en alt rütbesindeki komutanım.'] },
+            { name: 'TARİHÇİ', diff: 'kolay', tpl: 'law_admin', desc: 'Geçmişte yaşamış insan topluluklarını, olayları ve uygarlıkları belgelere dayanarak araştıran bilim insanıdır.', clues: ['Kütüphaneler, devlet arşivleri ve eski el yazması belgeler benim en önemli kaynaklarımdır.', 'Savaşların, antlaşmaların ve medeniyetlerin yükseliş nedenlerini kronolojik olarak incelerim.', 'Geçmişten ders çıkararak bugünü anlamamıza yardımcı olan kitaplar ve makaleler yazarım.', 'Geçmiş çağları ve tarihi olayları bilimsel olarak inceleyen araştırmacıyım.'] },
+            { name: 'TATLICI', diff: 'kolay', tpl: 'food_trade', desc: 'Baklava, künefe, sütlaç ve lokma gibi şerbetli veya sütlü tatlıları üretip satan ustadır.', clues: ['İmalathanemde şeker şerbeti, fıstık, ceviz, kaymak ve taze süt eksik olmaz.', 'Bayramlarda ve özel kutlamalarda tepsi tepsi siparişler yetiştiririm.', 'Baklava, tulumba, kadayıf veya muhallebi gibi lezzetleri vitrinimde sergilerim.', 'Şerbetli ve sütlü tatlılar yapıp satan gıda ustasıyım.'] },
+            { name: 'SÜTÇÜ', diff: 'kolay', tpl: 'food_trade', desc: 'Çiftliklerden sağlanan taze sütü toplayıp işleyen veya kapı kapı dağıtan satıcıdır.', clues: ['Sabahın erken saatlerinde güğümler veya şişelerle taze ve doğal süt dağıtımı yaparım.', 'Peynir, yoğurt ve tereyağı yapımının temel hammaddesini tüketicilere ulaştırırım.', 'Mandıralar ile evler arasında köprü kuran beyaz ve besleyici içeceğin satıcısıyım.', 'Taze süt satışı ve dağıtımı yapan kişiyim.'] },
+            { name: 'TASARIMCI', diff: 'kolay', tpl: 'textile_fashion', desc: 'Ürünlerin, kıyafetlerin, grafiklerin veya mekanların estetik ve işlevsel görünümünü oluşturan yaratıcı uzmandır.', clues: ['Çizim tabletleri, renk kartelaları ve yaratıcı eskiz defterleriyle çalışırım.', 'Bir ürünün piyasaya çıkmadan önceki görsel kimliğini, formunu ve estetiğini kurgularım.', 'Moda, grafik, endüstriyel ürün veya web arayüzü gibi alanlarda özgün fikirler üretirim.', 'Estetik ve işlevselliği birleştirerek yeni ürün veya görsel tasarımlar yapan kişiyim.'] },
+            { name: 'SAHİL KORUMA', diff: 'kolay', tpl: 'military_security', desc: 'Denizlerde can güvenliğini sağlayan, kaçakçılığı önleyen ve karasularını denetleyen güvenlik görevlisidir.', clues: ['Hızlı devriye botları ve arama-kurtarma helikopterleriyle denizlerde görev yaparım.', 'Denizde kaybolan veya teknesi batan insanları kurtarır, yasa dışı avlanmayı denetlerim.', 'Kıyılarımızda ve karasularımızda deniz güvenliğini sağlayan üniformalı teşkilat mensubuyum.', 'Denizlerde güvenlik ve arama-kurtarma görevi yürüten teşkilat personeliyim.'] },
+            { name: 'REHBER', diff: 'kolay', tpl: 'law_admin', desc: 'Yerli ve yabancı turistlere tarihi mekanları, müzeleri ve şehirleri tanıtan lisanslı uzmandır.', clues: ['Elimde küçük bir bayrak veya şemsiye ile turist gruplarının önünde yürürüm.', 'Müzelerin, antik kentlerin ve camilerin hikayelerini yabancı dillerde ziyaretçilere anlatırım.', 'Gezi rotalarını planlar, konukların kültürel mirası en doğru şekilde tanımasını sağlarım.', 'Turistlere gezdikleri yerler hakkında bilgi veren profesyonel turizm uzmanıyım.'] },
+            { name: 'REKLAMCI', diff: 'kolay', tpl: 'media_art', desc: 'Markaların ve ürünlerin tanıtımı için yaratıcı kampanyalar, sloganlar ve afişler hazırlayan iletişimcidir.', clues: ['Ajans toplantılarında akılda kalıcı sloganlar ve yaratıcı senaryolar üzerine beyin fırtınası yaparım.', 'Televizyon spotları, billboard afişleri ve sosyal medya kampanyalarıyla ürün satışlarını artırırım.', 'Tüketicilerin dikkatini çekecek görsel ve işitsel ikna stratejileri geliştiririm.', 'Markaların tanıtım ve pazarlama kampanyalarını hazırlayan yaratıcı uzmanım.'] },
+            { name: 'SATIŞ ELEMANI', diff: 'kolay', tpl: 'food_trade', desc: 'Mağazalarda müşterilere ürünleri tanıtan, ihtiyaçlarına uygun seçenekler sunan ve satışı gerçekleştiren çalışandır.', clues: ['Mağaza reyonlarında müşterileri güler yüzle karşılar, aradıkları ürünü bulmalarına yardım ederim.', 'Ürünlerin özelliklerini, fiyatlarını ve kampanyalarını anlatarak satın alma kararını kolaylaştırırım.', 'Kasa işlemleri ve raf düzeniyle müşteri memnuniyetini en üst düzeyde tutarım.', 'Mağazalarda müşterilere ürün tanıtıp satış yapan görevliyim.'] },
+            { name: 'RESEPSİYON MEMURU', diff: 'kolay', tpl: 'law_admin', desc: 'Otellerde veya kurumların girişinde misafirleri karşılayan, kayıt ve oda işlemlerini yapan görevlidir.', clues: ['Otel lobisindeki giriş bankosunun arkasında konukları karşılarım.', 'Rezervasyon kontrollerini yapar, kimlik kaydı alır ve oda anahtarlarını teslim ederim.', 'Konukların konaklama süresince ihtiyaç duyduğu bilgilendirme ve yönlendirmeleri sağlarım.', 'Otellerde giriş-çıkış ve misafir karşılama işlemlerini yürüten görevliyim.'] },
+            { name: 'ŞAİR', diff: 'kolay', tpl: 'media_art', desc: 'Duygu, düşünce ve hayalleri dizeler, kafiyeler ve imgelerle edebi bir dille ifade eden edebiyatçıdır.', clues: ['Kelimelerin ritmini, kafiyesini ve derin anlamlarını kullanarak dizeler kaleme alırım.', 'Aşk, ayrılık, doğa ve insan sevgisini mısralara dökerek şiir kitapları yayımlarım.', 'Edebiyat dergilerinde ve dinletilerde dizelerimle insanların ruhuna dokunurum.', 'Şiir yazan edebiyat sanatçısıyım.'] },
+            { name: 'SAKSOFONCU', diff: 'kolay', tpl: 'media_art', desc: 'Caz ve orkestra müziğinin vazgeçilmezi olan pirinç üflemeli çalgıyı ustalıkla çalan müzisyendir.', clues: ['Kıvrımlı gövdesi, parlak sarı pirinç rengi ve çok sayıda tuşu olan üflemeli bir enstrüman çalarım.', 'Özellikle caz kulüplerinde, orkestralarda ve solo performanslarda duygulu melodiler üretirim.', 'Kamışlı ağızlığına üfleyerek parmaklarımla tuşlara basar, etkileyici sololar atarım.', 'Saksofon adlı üflemeli müzik aletini çalan müzisyenim.'] },
+
+            // --- NORMAL (49 Meslek) ---
+            { name: 'RADYOLOG', diff: 'normal', tpl: 'medical', desc: 'Röntgen, MR, tomografi ve ultrason görüntülerini yorumlayarak hastalıkları teşhis eden uzman doktordur.', clues: ['Karanlık bir odada yüksek çözünürlüklü monitörlerden vücut içi görüntüleri incelerim.', 'MR, bilgisayarlı tomografi, röntgen ve ultrason sonuçlarını değerlendirerek tanı raporu yazarım.', 'Cerrahi müdahale yapmadan görüntüleme teknolojileriyle hastalıkları teşhis eden tıp doktoruyum.', 'Tıbbi görüntüleme sonuçlarını yorumlayan uzman hekimim.'] },
+            { name: 'RADYOLOJİ TEKNİSYENİ', diff: 'normal', tpl: 'medical', desc: 'Hastanelerde röntgen, MR ve tomografi cihazlarını kullanarak tıbbi görüntü çekimlerini gerçekleştiren sağlık personelidir.', clues: ['Hastanelerin görüntüleme merkezlerinde kurşun camlı kontrol odasında görev yaparım.', 'Hastaya doğru pozisyonu vererek röntgen, tomografi veya MR çekimini gerçekleştiririm.', 'Radyasyon güvenliği kurallarına uyarak doktorun inceleyeceği net görüntüleri hazırlarım.', 'Tıbbi görüntüleme cihazlarını kullanan sağlık teknikeriyim.'] },
+            { name: 'REDAKTÖR', diff: 'normal', tpl: 'media_art', desc: 'Yayımlanacak kitap, makale veya haber metinlerini dil bilgisi, üslup ve doğruluk açısından düzenleyen uzmandır.', clues: ['Yazarların kaleme aldığı ham metinleri basıma girmeden önce titizlikle okurum.', 'Yazım yanlışlarını, anlatım bozukluklarını ve mantık hatalarını düzelterek metni akıcı hale getiririm.', 'Yayınevleri, gazeteler ve dergilerde metin kalitesinin son kontrolünü yaparım.', 'Metinleri yayına hazırlayan ve dil yönünden düzelten editörüm.'] },
+            { name: 'REJİSÖR', diff: 'normal', tpl: 'media_art', desc: 'Sinema filmi, tiyatro oyunu veya televizyon yapımlarının sanatsal yönetimini üstlenen yönetmendir.', clues: ['Sette veya sahnede oyuncuların performansını, kamera açılarını ve ışık atmosferini yönetirim.', 'Senaryoyu görsel bir dile çevirerek ekibin tüm yaratıcı kararlarına liderlik ederim.', 'Kayıt ve kestik komutlarıyla sahnenin ruhunu ortaya çıkaran baş yöneticiyim.', 'Film, tiyatro veya TV yapımlarını yöneten yönetmenim.'] },
+            { name: 'REKTÖR', diff: 'normal', tpl: 'law_admin', desc: 'Bir üniversitenin en üst düzey akademik ve idari yöneticisi olan profesördür.', clues: ['Bir yükseköğretim kurumunun en üst düzey temsilcisi ve yöneticisiyim.', 'Fakültelerin, enstitülerin ve akademik kurulların çalışmalarını koordine ederim.', 'Mezuniyet törenlerinde akademik cübbemle konuşma yapar, üniversite politikalarına yön veririm.', 'Üniversitenin başındaki en yetkili yöneticisiyim.'] },
+            { name: 'REKTÖR YARDIMCISI', diff: 'normal', tpl: 'law_admin', desc: 'Üniversite yönetiminde rektöre bağlı olarak akademik veya idari alanlardan sorumlu üst düzey yöneticidir.', clues: ['Üniversite yönetim kurulunda yer alır, eğitim-öğretim veya araştırma süreçlerini koordine ederim.', 'Üniversitenin en üst yöneticisinin yokluğunda ona vekalet ederim.', 'Fakülteler arası projeleri ve öğrenci işleri süreçlerini üst yönetimde takip ederim.', 'Üniversite yönetiminde rektörün en yakın çalışma arkadaşı olan yöneticiyim.'] },
+            { name: 'SAAT TAMİRCİSİ', diff: 'normal', tpl: 'craft_industry', desc: 'Arızalanan mekanik veya elektronik saatlerin içindeki mikroskobik parçaları onaran hassas ustadır.', clues: ['Gözüme taktığım özel büyüteç (lup) ve ince uçlu cımbızlarla çalışırım.', 'Milimetrik dişli çarkları, zemberekleri ve balans yaylarını söküp temizleyerek tekrar birleştiririm.', 'Durmuş veya geri kalan mekanik saatlere yeniden hayat veren sabırlı bir zanaatkarım.', 'Bozulan saatlerin mekanizmasını onaran hassas tamir ustasıyım.'] },
+            { name: 'SAĞLIK TEKNİSYENİ', diff: 'normal', tpl: 'medical', desc: 'Sağlık kurumlarında doktor ve hemşirelere yardımcı olan, tıbbi cihaz ve laboratuvar işlemlerini yürüten meslek lisesi mezunu personeldir.', clues: ['Hastanelerde enjeksiyon, pansuman, kan alma veya tıbbi cihaz hazırlığı gibi görevler üstlenirim.', 'Acil servislerde, polikliniklerde veya laboratuvarlarda sağlık ekibinin önemli bir parçasıyım.', 'Sağlık meslek lisesi eğitimi alarak hasta bakım ve teşhis süreçlerine destek veririm.', 'Sağlık hizmetlerinde teknik ve tıbbi destek sağlayan yardımcı sağlık personeliyim.'] },
+            { name: 'SALEPÇİ', diff: 'normal', tpl: 'food_trade', desc: 'Kış aylarında orkide yumrularından elde edilen sıcak içeceği tarçın eşliğinde hazırlayıp satan esnaftır.', clues: ['Soğuk kış günlerinde bakır güğümlerin içinde sıcak ve kıvamlı bir içecek taşırım.', 'Yabani orkide köklerinden elde edilen tozu sütle kaynatıp üzerine bol tarçın serperim.', 'Özellikle vapur iskelelerinde ve meydanlarda içimizi ısıtan geleneksel kış içeceğini sunarım.', 'Tarçınlı sıcak salep hazırlayıp satan esnafım.'] },
+            { name: 'SANAT YÖNETMENİ', diff: 'normal', tpl: 'media_art', desc: 'Film, reklam, dergi veya oyun projelerinin genel görsel tarzını, dekorunu ve renk paletini belirleyen kişidir.', clues: ['Bir film setinin, dergi kapağının veya reklam kampanyasının görsel bütünlüğünü tasarlarım.', 'Dekor, kostüm, tipografi ve mekan atmosferinin hikayeyle uyumlu olmasını sağlarım.', 'Yönetmen ve grafikerlerle çalışarak projenin estetik dilini oluşturan yaratıcı liderim.', 'Görsel yapımların estetik ve sanatsal tasarımını yöneten uzmanım.'] },
+            { name: 'SANAYİCİ', diff: 'normal', tpl: 'craft_industry', desc: 'Fabrika ve üretim tesisleri kurarak seri üretim gerçekleştiren, istihdam ve sanayi yatırımı yapan iş insanıdır.', clues: ['Organize sanayi bölgelerinde fabrikalar kurar, hammaddeleri işlenmiş ürünlere dönüştürürüm.', 'Üretim bantları, makine yatırımları ve ihracat kapasitesiyle ülke ekonomisine katkı sağlarım.', 'Yüzlerce çalışanın istihdam edildiği büyük ölçekli üretim tesislerinin sahibiyim.', 'Fabrika ve üretim tesisi işleten sanayi yatırımcısıyım.'] },
+            { name: 'ŞAPKACI', diff: 'normal', tpl: 'textile_fashion', desc: 'Fötr, kasket, bere ve güneş şapkası gibi başlıkları tasarlayan, üreten veya satan esnaftır.', clues: ['Kalıplar, keçe kumaşlar, hasır örgüler ve kurdelelerle başa takılan aksesuarlar üretirim.', 'Kışın soğuktan, yazın güneşten koruyan şık fötrler, kasketler ve bereler hazırlarım.', 'Müşterilerin baş ölçüsüne ve yüz tipine en uygun modelleri sunarım.', 'Şapka ve kasket üretimi veya satışı yapan kişiyim.'] },
+            { name: 'ŞARAP ÜRETİCİSİ', diff: 'normal', tpl: 'food_trade', desc: 'Bağlardan toplanan üzümleri fermente ederek mahzenlerde yıllandıran ve şişeleyen üretim uzmanıdır.', clues: ['Üzüm bağlarının hasat zamanını takip eder, şırayı paslanmaz tanklarda fermente ederim.', 'Meşe fıçılarla dolu serin mahzenlerde içeceğin olgunlaşma sürecini yönetirim.', 'Üzüm çeşitlerinin aromasını ve kalitesini dengeleyerek şişeleme aşamasına getiririm.', 'Üzümden şarap üretimi yapan bağcılık ve fermantasyon uzmanıyım.'] },
+            { name: 'ŞARKI SÖZÜ YAZARI', diff: 'normal', tpl: 'media_art', desc: 'Bestelenmek üzere melodik yapıya uygun güfteler kaleme alan söz yazarıdır.', clues: ['Bestecilerin melodilerine uyumlu, akılda kalıcı nakaratlar ve dizeler yazarım.', 'Duyguları müziğin ritmiyle birleştirerek şarkıcıların seslendireceği metinleri oluştururum.', 'Müzik albümlerinin künyesinde "Söz" başlığının yanında adım yazar.', 'Şarkıların güftesini yazan söz yazarıyım.'] },
+            { name: 'ŞARKÜTER', diff: 'normal', tpl: 'food_trade', desc: 'Peynir, zeytin, pastırma, sucuk ve salam gibi kahvaltılık ve işlenmiş et ürünlerini satan esnaftır.', clues: ['Tezgahımda yöresel peynir çeşitleri, siyah-yeşil zeytinler ve dilimlenmiş pastırmalar bulunur.', 'İnce dilimleme makinesiyle müşterinin istediği gramajda kahvaltılık ürünler hazırlarım.', 'Kahvaltı sofralarının en zengin ve lezzetli şarküteri ürünlerini sunan dükkan sahibiyim.', 'Peynir, zeytin ve işlenmiş et ürünleri satan esnafım.'] },
+            { name: 'SARRAF', diff: 'normal', tpl: 'food_trade', desc: 'Altın, gümüş, kıymetli taşlar ve döviz alım-satımı yapan, ayar ve değer tespiti konusunda uzman esnaftır.', clues: ['Hassas teraziler, mihenk taşı ve büyüteçle değerli madenlerin ayarını kontrol ederim.', 'Çeyrek altın, bilezik, külçe ve antika sikkelerin alım satımını yaparım.', 'Düğün sezonlarında ve yatırım dönemlerinde en çok ziyaret edilen kuyumcu çarşısı esnafıyım.', 'Altın ve kıymetli maden ticareti yapan uzman kuyumcuyum.'] },
+            { name: 'SAZ ŞAİRİ', diff: 'normal', tpl: 'media_art', desc: 'Anadolu geleneğinde elinde bağlamasıyla doğaçlama şiirler söyleyen ve türküler yakan halk ozanıdır.', clues: ['Omzumda bağlamamla köy köy, diyar diyar gezerek Anadolu kültürünü yaşatırım.', 'Atışma geleneğinde başka ozanlarla doğaçlama dörtlükler söyleyerek yarışırım.', 'Aşık Veysel ve Neşet Ertaş gibi büyük ustaların yolundan giden halk ozanıyım.', 'Bağlama çalarak şiir ve türkü söyleyen halk ozanıyım.'] },
+            { name: 'ŞEHİR PLANCISI', diff: 'normal', tpl: 'law_admin', desc: 'Kentlerin ulaşım, konut, yeşil alan ve altyapı gelişimini bilimsel ve estetik olarak tasarlayan uzmandır.', clues: ['Büyük ölçekli imar haritaları üzerinde parkların, yolların ve konut bölgelerinin yerini belirlerim.', 'Nüfus artışını, deprem riskini ve çevre korumasını gözeterek yaşanabilir kentler kurgularım.', 'Belediyelerde ve bakanlıklarda kentsel dönüşüm ve nazım imar planları hazırlarım.', 'Kentlerin düzenli ve sürdürülebilir gelişimini planlayan uzmanım.'] },
+            { name: 'ŞEKERCİ', diff: 'normal', tpl: 'food_trade', desc: 'Akide şekeri, lokum, fondan ve rengarenk şekerlemeler üretip satan geleneksel ustadır.', clues: ['Bakır kazanlarda şeker şurubunu kaynatır, meyve aromaları ve renklendiricilerle yoğururum.', 'Cam kavanozlarda rengarenk akide şekerleri, badem ezmeleri ve lokumlar sergilerim.', 'Özellikle bayramlarda çocukların ve büyüklerin yüzünü güldüren tatlı ikramlıklar yaparım.', 'Şekerleme, akide şekeri ve lokum üretip satan ustayım.'] },
+            { name: 'ŞEMSİYECİ', diff: 'normal', tpl: 'craft_industry', desc: 'Yağmur ve güneşten korunmak için kullanılan şemsiyeleri üreten veya kırılan tellerini onaran zanaatkardır.', clues: ['Kırılan metal telleri, yırtılan su geçirmez kumaşları ve açma-kapama yaylarını tamir ederim.', 'Yağmurlu havalarda ters dönen şemsiyeleri yeniden sağlam hale getiren nadir ustalardanım.', 'Hem el yapımı şemsiyeler üretir hem de eski şemsiyeleri onararak çöpe gitmesini önlerim.', 'Şemsiye yapımı ve tamiriyle uğraşan zanaatkarım.'] },
+            { name: 'SENARİST', diff: 'normal', tpl: 'media_art', desc: 'Sinema filmi, dizi veya tiyatro oyunlarının hikayesini, diyaloglarını ve sahne akışını yazan yazardır.', clues: ['Karakterlerin diyaloglarını, sahne mekanlarını ve olay örgüsünü özel bir yazım formatıyla kaleme alırım.', 'Yönetmen ve oyuncuların sete çıkmadan önce okuduğu hikaye metnini oluştururum.', 'İzleyicileri ekrana bağlayan dizilerin ve sinema filmlerinin kurgu mimarıyım.', 'Film ve dizi senaryosu yazan kişiyim.'] },
+            { name: 'SEPETÇİ', diff: 'normal', tpl: 'craft_industry', desc: 'Söğüt dalları, kamış, bambu veya hasır şeritleri örerek sepet ve eşyalar üreten geleneksel zanaatkardır.', clues: ['Esnek söğüt dallarını ve kamışları suda yumuşattıktan sonra birbirine örerek şekil veririm.', 'Piknik sepetleri, ekmeklikler, çamaşır sepetleri ve hasır süs eşyaları dokurum.', 'Hiç çivi veya yapıştırıcı kullanmadan tamamen el emeği örgü tekniğiyle üretim yaparım.', 'Kamış ve söğüt dallarından sepet ören el sanatları ustasıyım.'] },
+            { name: 'SERBEST MUHASEBECİ MALİ MÜŞAVİR', diff: 'normal', tpl: 'law_admin', desc: 'İşletmelerin mali kayıtlarını tutan, vergi beyannamelerini hazırlayan ve finansal denetim yapan yetkili uzmandır.', clues: ['Şirketlerin gelir-gider defterlerini tutar, bilanço ve mali tablolarını hazırlarım.', 'KDV, gelir vergisi ve SGK bildirgelerini yasal sürelere uygun olarak devlete beyan ederim.', 'İşletmelere vergi mevzuatı ve finansal yönetim konularında resmi danışmanlık veririm.', 'Şirketlerin muhasebe ve vergi işlemlerini yürüten ruhsatlı mali uzmanım.'] },
+            { name: 'SES TEKNİSYENİ', diff: 'normal', tpl: 'media_art', desc: 'Konser, stüdyo, film seti ve yayınlarda ses kayıt, miksaj ve ses sistemi kurulumunu yapan teknik uzmandır.', clues: ['Onlarca kanal ve sürgülü potansiyometreden oluşan dev mikser masasının başında çalışırım.', 'Mikrofonların yerleşimini, akustik dengeyi ve hoparlör sistemlerinin netliğini ayarlarım.', 'Canlı konserlerde veya film çekimlerinde sesin cızırtısız ve kaliteli duyulmasını sağlarım.', 'Ses sistemlerini ve kayıt ekipmanlarını yöneten teknik uzmanım.'] },
+            { name: 'SİGORTACI', diff: 'normal', tpl: 'law_admin', desc: 'Kişi ve kurumları kaza, hastalık, yangın veya doğal afet risklerine karşı güvence altına alan poliçeleri düzenleyen uzmandır.', clues: ['Kasko, trafik, konut ve tamamlayıcı sağlık poliçeleri hazırlayarak riskleri teminat altına alırım.', 'Olası bir hasar veya kaza durumunda müşterilerimin maddi kayıplarının karşılanmasına aracılık ederim.', 'Gelecekteki belirsiz risklere karşı maddi güvence planları sunan finans temsilcisiyim.', 'Sigorta poliçesi düzenleyen ve risk danışmanlığı yapan kişiyim.'] },
+            { name: 'SİLAHÇI', diff: 'normal', tpl: 'craft_industry', desc: 'Ateşli silahların ve av tüfeklerinin üretimini, bakımını, tamirini veya ruhsatlı satışını yapan uzmandır.', clues: ['Namlu, tetik mekanizması ve emniyet sistemlerinin hassas bakım ve onarımını yaparım.', 'Avcılar ve atıcılık sporcuları için yasal ruhsatlı tüfek ve mühimmat satışı gerçekleştiririm.', 'Metal işçiliği ve balistik mekanik bilgisi gerektiren hassas bir mesleği icra ederim.', 'Silah ve av tüfeği üretimi, tamiri veya satışı yapan uzmanım.'] },
+            { name: 'SİLİNDİR OPERATÖRÜ', diff: 'normal', tpl: 'craft_industry', desc: 'Yol yapım çalışmalarında toprağı ve sıcak asfaltı ağır metal tamburlu iş makinesiyle sıkıştıran operatördür.', clues: ['Önünde çok ağır ve geniş çelik bir silindir bulunan iş makinesini kullanırım.', 'Yeni dökülen sıcak asfaltın veya yol zemininin pürüzsüz ve sert olmasını sağlarım.', 'Karayolu inşaatlarında titreşimli ağır makinemle zemini defalarca ezerek düzleştiririm.', 'Yol yapımında asfalt ve zemin sıkıştırma makinesi kullanan operatörüm.'] },
+            { name: 'SİSTEM MÜHENDİSİ', diff: 'normal', tpl: 'tech_science', desc: 'Karmaşık bilgisayar, ağ ve yazılım altyapılarını tasarlayan, entegre eden ve optimize eden mühendistir.', clues: ['Sunucu mimarileri, bulut bilişim altyapıları ve kurumsal ağ sistemlerini uçtan uca tasarlarım.', 'Farklı yazılım ve donanım bileşenlerinin birbiriyle kesintisiz ve güvenli çalışmasını sağlarım.', 'Büyük ölçekli bilişim projelerinde performans, ölçeklenebilirlik ve siber güvenlik planlaması yaparım.', 'Bilişim ve teknoloji sistemlerinin mimarisini kuran mühendisim.'] },
+            { name: 'SİSTEM YÖNETİCİSİ', diff: 'normal', tpl: 'tech_science', desc: 'Kurumların sunucularını, veri tabanlarını, ağ güvenliğini ve kullanıcı erişimlerini günlük olarak yöneten bilişim uzmanıdır.', clues: ['Sunucu odalarındaki sistemlerin 7/24 kesintisiz çalışmasını izler ve yedeklemeleri yönetirim.', 'Şirket çalışanlarının bilgisayar ağlarına erişim yetkilerini, e-posta hesaplarını ve güvenlik duvarlarını düzenlerim.', 'Sistem arızalarına anında müdahale ederek veri kaybını önleyen bilişim uzmanıyım.', 'Kurumsal bilgisayar ağlarını ve sunucuları işleten yöneticiyim.'] },
+            { name: 'SİYASETÇİ', diff: 'normal', tpl: 'law_admin', desc: 'Siyasi partilerde görev alan, seçimlere katılan ve kamu politikalarının oluşturulmasında rol oynayan kişidir.', clues: ['Meydanlarda mitingler düzenler, seçmenlere projelerimi ve vaatlerimi anlatırım.', 'Mecliste veya yerel yönetimlerde halkı temsil ederek yasaların ve hizmetlerin oluşmasına katılırım.', 'Toplumsal sorunlara çözüm üretmek amacıyla siyasi faaliyet yürüten kamu figürüyüm.', 'Politika ile uğraşan ve halkı temsil etmek için seçimlere katılan kişiyim.'] },
+            { name: 'SOĞUK DEMİRCİ', diff: 'normal', tpl: 'craft_industry', desc: 'Demir ve çelik profilleri ısıtmadan keserek, bükerek ve kaynaklayarak kapı, korkuluk ve konstrüksiyon üreten ustadır.', clues: ['Demiri ocakta kızdırmadan, doğrudan kesme, bükme ve kaynak makineleriyle şekillendiririm.', 'Balkon korkulukları, ferforje bahçe kapıları, çelik çatılar ve pencere demirleri yaparım.', 'Atölyemde kaynak kıvılcımları ve spiral taşlama sesleri eksik olmaz.', 'Demiri ısıtmadan işleyip kaynakla doğrama ve konstrüksiyon yapan ustayım.'] },
+            { name: 'SOKAK ÇALGICISI', diff: 'normal', tpl: 'media_art', desc: 'Meydanlarda, alt geçitlerde veya caddelerde enstrüman çalarak yayalara canlı müzik sunan müzisyendir.', clues: ['Konser salonu yerine şehrin en işlek meydanlarını ve yürüyüş caddelerini sahne olarak kullanırım.', 'Önüme koyduğum açık enstrüman kutusuyla yoldan geçenlere keyifli dakikalar yaşatırım.', 'Gitar, akordeon, keman veya klarnetimle şehrin sokaklarına ruh katarım.', 'Cadde ve meydanlarda canlı müzik icra eden müzisyenim.'] },
+            { name: 'SOKAK SATICISI', diff: 'normal', tpl: 'food_trade', desc: 'Sabit bir dükkan yerine seyyar tezgah veya el arabasıyla sokaklarda çeşitli ürünler satan kişidir.', clues: ['Sabit bir mağazam yoktur; hareketli tezgahımla kalabalık caddelerde ve pazar yerlerinde dolaşırım.', 'Mevsime göre kestane, mısır, balon, çiçek veya küçük eşyalar satarım.', 'Seslenişlerim ve seyyar arabamla mahalle kültürünün hareketli bir parçasıyım.', 'Seyyar olarak sokaklarda satış yapan esnafım.'] },
+            { name: 'SOSYAL HİZMET UZMANI', diff: 'normal', tpl: 'law_admin', desc: 'Çocuk, yaşlı, engelli ve dezavantajlı bireylerin toplumsal refahını destekleyen ve koruma programları yürüten uzmandır.', clues: ['Aile ve sosyal politikalar kurumlarında, hastanelerde veya belediyelerde dezavantajlı bireylere destek olurum.', 'Korunmaya muhtaç çocukların, yaşlıların ve engellilerin sosyal haklara erişimini sağlarım.', 'Bireylerin yaşadığı toplumsal ve ailevi krizlerin çözümünde rehberlik ve danışmanlık sunarım.', 'Toplumun kırılgan kesimlerine destek ve rehabilitasyon sağlayan uzmanım.'] },
+            { name: 'SOSYOLOG', diff: 'normal', tpl: 'law_admin', desc: 'Toplumun yapısını, sosyal ilişkileri, kültürel değişimleri ve toplumsal olayları bilimsel olarak inceleyen bilim insanıdır.', clues: ['Anketler, saha gözlemleri ve derinlemesine mülakatlarla toplumsal eğilimleri araştırırım.', 'Göç, kentleşme, aile yapısı ve kuşak çatışmaları gibi sosyal olguları analiz ederim.', 'Bireylerin toplum içindeki davranışlarını ve kurumların işleyişini inceleyen toplum bilimciyim.', 'Toplum bilimi alanında araştırma yapan uzmanım.'] },
+            { name: 'STİLİST', diff: 'normal', tpl: 'textile_fashion', desc: 'Kişilerin veya moda çekimlerinin kıyafet, aksesuar ve genel görünüm tarzını oluşturan moda danışmanıdır.', clues: ['Dergi çekimlerinde, kliplerde veya ünlü isimlerin davetlerinde hangi kıyafetlerin giyileceğini seçerim.', 'Renk uyumu, vücut tipi ve güncel moda trendlerine göre baştan aşağı kombinler oluştururum.', 'Kıyafetleri ayakkabı, çanta ve takılarla tamamlayarak kusursuz bir imaj yaratırım.', 'Giyim tarzı ve moda kombinleri oluşturan stil danışmanıyım.'] },
+            { name: 'SUCU', diff: 'normal', tpl: 'food_trade', desc: 'İçme suyu damacanalarını ve şişelerini evlere ve iş yerlerine dağıtan veya satan görevlidir.', clues: ['Omuzumda veya taşıma arabamda 19 litrelik dolu damacanalarla apartman merdivenlerini çıkarım.', 'Telefonla gelen siparişler üzerine ev ve ofislere temiz içme suyu ulaştırırım.', 'İnsanların en temel yaşam kaynağı olan içme suyunun dağıtımını yaparım.', 'Damacana ve şişe su satışı ve dağıtımı yapan kişiyim.'] },
+            { name: 'SÜNNETÇİ', diff: 'normal', tpl: 'medical', desc: 'Erkek çocukların dini ve tıbbi geleneklere uygun olarak cerrahi sünnet işlemini gerçekleştiren uzmandır.', clues: ['Steril cerrahi aletler ve lokal anestezi kullanarak küçük operasyonlar gerçekleştiririm.', 'Erkek çocuklarının hayatındaki önemli bir geleneksel tören öncesinde tıbbi müdahaleyi yaparım.', 'Günümüzde bu işlem çoğunlukla ürolog veya çocuk cerrahları tarafından yürütülür.', 'Sünnet operasyonunu gerçekleştiren sağlık görevlisiyim.'] },
+            { name: 'SÜTANNE', diff: 'normal', tpl: 'medical', desc: 'Çeşitli nedenlerle kendi annesi tarafından emzirilemeyen bir bebeği emziren ve bakımına destek olan kadındır.', clues: ['Tarih boyunca saraylarda ve toplumda annesi sütü yetmeyen bebeklerin beslenmesini üstlendim.', 'Kendi bebeğiyle birlikte başka bir ailenin bebeğini de anne sütüyle besleyen kişiyim.', 'İslam hukukunda bu durum iki bebek arasında "süt kardeşliği" bağı oluşturur.', 'Başka birinin bebeğini emzirerek besleyen kadındır.'] },
+            { name: 'TABELACI', diff: 'normal', tpl: 'craft_industry', desc: 'Dükkan ve kurumların dış cepheleri için ışıklı, kutu harfli veya dijital reklam panoları üreten ustadır.', clues: ['Pleksiglas, alüminyum, LED ışıklar ve folyo kesim makineleriyle çalışırım.', 'Mağazaların girişine asılan ışıklı isimlikleri, totemleri ve yönlendirme levhalarını tasarlayıp monte ederim.', 'Vinç yardımıyla binaların yüksek cephelerine işletme panoları yerleştiririm.', 'İş yerleri için ışıklı ve ışıksız reklam tabelaları yapan ustayım.'] },
+            { name: 'TAHSİLDAR', diff: 'normal', tpl: 'law_admin', desc: 'Kurum veya işletmelerin alacaklarını, vergilerini veya fatura ödemelerini mükelleflerden toplayan görevlidir.', clues: ['Elimde makbuz koçanı veya mobil ödeme cihazıyla borçlulardan tahsilat yaparım.', 'Belediye vergileri, aidatlar veya ticari alacakların vadesinde ödenmesini takip ederim.', 'Ödeme karşılığında resmi makbuz keserek parayı kurum kasasına aktarırım.', 'Alacak ve vergi ödemelerini toplayan görevliyim.'] },
+            { name: 'TARIM İŞÇİSİ', diff: 'normal', tpl: 'nature_animal', desc: 'Tarlalarda ve bahçelerde ekim, çapalama, sulama ve ürün hasadı işlerinde beden gücüyle çalışan emekçidir.', clues: ['Mevsimine göre fındık, çay, pamuk, narenciye veya sebze bahçelerinde hasat yaparım.', 'Güneş altında toprağı çapalar, fideleri diker ve olgunlaşan ürünleri kasalara doldururum.', 'Tarımsal üretimin tarladan sofraya ulaşmasındaki en büyük fiziksel emeği veririm.', 'Tarla ve bahçelerde ekim ve hasat işlerinde çalışan işçiyim.'] },
+            { name: 'TAŞÇI', diff: 'normal', tpl: 'craft_industry', desc: 'Doğal taşları ocaklardan çıkarıp keserek inşaat, duvar, mezar taşı veya restorasyon için işleyen ustadır.', clues: ['Granit, bazalt, mermer ve kesme taşları murç, çekiç ve kesim makineleriyle şekillendiririm.', 'Tarihi camilerin, köprülerin restorasyonunda ve taş duvar yapımında çalışırım.', 'Tozlu taş atölyelerinde sert kaya bloklarını milimetrik ölçülerle yontarım.', 'Doğal taşları kesip yontarak yapı malzemesi haline getiren ustayım.'] },
+            { name: 'TAVUKÇU', diff: 'normal', tpl: 'food_trade', desc: 'Kümes hayvanı yetiştiriciliği yapan veya tavuk eti ile yumurta satışı gerçekleştiren esnaftır.', clues: ['Kümeslerde etlik veya yumurtalık kanatlı hayvanların bakım ve beslenmesini yürütürüm.', 'Dükkanımda bütün tavuk, kanat, göğüs eti ve taze köy yumurtası satışı yaparım.', 'Beyaz et ve yumurta üretimi ya da perakende satışıyla uğraşan kişiyim.', 'Tavuk yetiştiriciliği veya satışı yapan kişiyim.'] },
+            { name: 'TAYFA', diff: 'normal', tpl: 'transport_sea', desc: 'Ticaret veya balıkçı gemilerinde kaptanın emrinde çalışan, güverte ve halat işlerini yapan denizcidir.', clues: ['Geminin güvertesinde halat bağlama, demir atma, temizlik ve boya işlerini yürütürüm.', 'Kaptanın ve güverte zabitlerinin verdiği denizcilik komutlarını eksiksiz uygularım.', 'Fırtınalı denizlerde yüklerin güvenliğini ve geminin bakımını sağlayan mürettebat üyesiyim.', 'Gemilerde güverte hizmetlerini yürüten denizci işçisiyim.'] },
+            { name: 'TEKNİKER', diff: 'normal', tpl: 'craft_industry', desc: 'Meslek yüksekokulu mezunu olup mühendis ile teknisyen arasında köprü kuran uygulamalı teknik uzmandır.', clues: ['İki yıllık ön lisans teknik eğitim alarak fabrikalarda ve şantiyelerde uygulama sorumluluğu alırım.', 'Mühendislerin hazırladığı projelerin sahada uygulanmasını ve teknik ekiplerin koordinasyonunu sağlarım.', 'Makine, elektrik, inşaat veya elektronik gibi alanlarda ileri düzey teknik çözümler üretirim.', 'Meslek yüksekokulu mezunu uygulamalı teknik uzmanım.'] },
+            { name: 'TEKNİSYEN', diff: 'normal', tpl: 'craft_industry', desc: 'Teknik liselerden mezun olarak cihazların kurulum, bakım ve onarım işlemlerini bizzat yapan teknik personeldir.', clues: ['Endüstri meslek veya teknik lise mezunuyum; cihazların bakım ve arıza giderme işlerini yaparım.', 'Elektrik panoları, iklimlendirme cihazları veya üretim makinelerinin sahadaki onarımını üstlenirim.', 'Ölçü aletleri ve el takımlarıyla arızaları tespit edip çalışır hale getiririm.', 'Teknik cihazların kurulum ve tamirini yapan meslek elemanıdır.'] },
+            { name: 'TEKNOLOJİ UZMANI', diff: 'normal', tpl: 'tech_science', desc: 'Yeni nesil dijital araçları, yapay zeka ve yazılım çözümlerini kurumların verimliliği için uyarlayan danışmandır.', clues: ['Dijital dönüşüm süreçlerinde kurumlara en güncel yazılım ve donanım çözümlerini öneririm.', 'Yapay zeka, otomasyon ve bulut teknolojilerinin iş süreçlerine entegrasyonunu sağlarım.', 'Hızla değişen bilişim dünyasındaki yenilikleri takip ederek teknik rehberlik yaparım.', 'Modern bilişim ve dijital teknolojiler konusunda danışmanlık veren uzmanım.'] },
+            { name: 'TELEFON OPERATÖRÜ', diff: 'normal', tpl: 'law_admin', desc: 'Çağrı merkezlerinde veya kurum santrallerinde gelen aramaları yanıtlayan ve ilgili birimlere aktaran görevlidir.', clues: ['Kulaklıklı mikrofonumla gün boyu müşterilerden veya kurumu arayanlardan gelen çağrıları yanıtlarım.', 'Arayan kişilerin taleplerini dinler, bilgi verir veya ilgili departmana aktarım yaparım.', 'Sabırlı, kibar ve akıcı bir ses tonuyla telefon trafiğini yöneten iletişim görevlisiyim.', 'Çağrı merkezinde veya kurum hattında telefon görüşmelerini yöneten görevliyim.'] },
+
+            // --- ZOR (21 Meslek) ---
+            { name: 'SANTRAL MEMURU', diff: 'zor', tpl: 'law_admin', desc: 'Büyük kurum ve hastanelerin iç ve dış telefon hatlarını manuel veya dijital anahtarlarla bağlayan eski ve özel görevlidir.', clues: ['Büyük hastanelerin veya kamu binalarının iletişim merkezinde tüm dahili hatları kontrol ederim.', 'Eskiden kablolu fişleri yuvalara takarak, günümüzde ise dijital konsollarla hat bağlantısı kurarım.', 'Kurum dışından gelen aramaları doğru dahili numaraya bağlayan iletişim operatörüyüm.', 'Kurum içi telefon santral hatlarını bağlayan görevliyim.'] },
+            { name: 'SANSÜRCÜ', diff: 'zor', tpl: 'law_admin', desc: 'Yayımlanacak gazete, kitap, film veya mektupları yasal veya siyasi kurallara göre denetleyip sakıncalı kısımları çıkaran görevlidir.', clues: ['Basın, sinema veya haberleşme metinlerini kamuya sunulmadan önce denetimden geçiririm.', 'Belirlenen kurallara aykırı bulduğum cümleleri veya sahneleri keserek yayından çıkarırım.', 'Tarihte özellikle savaş dönemlerinde mektupları ve gazeteleri kontrol eden denetleme görevlisiydim.', 'Yayın ve iletişim içeriklerini denetleyip kısıtlayan görevliyim.'] },
+            { name: 'ŞAPEL PAPAZI', diff: 'zor', tpl: 'law_admin', desc: 'Hastane, okul, kışla veya saray gibi kurumların içindeki küçük ibadethanelerde görev yapan Hristiyan din adamıdır.', clues: ['Büyük bir katedral yerine bir okul, hastane, gemi veya şato içindeki küçük ibadethanede görev yaparım.', 'Bulunduğum kurumun üyelerine manevi rehberlik eder, küçük çaplı dini ayinleri yönetirim.', 'Kiliseye bağlı küçük ibadet mekanlarında (şapellerde) hizmet veren din görevlisiyim.', 'Küçük ibadethanelerde görevli Hristiyan din adamıyım.'] },
+            { name: 'SARAÇ', diff: 'zor', tpl: 'craft_industry', desc: 'At koşum takımları, eyer, kemer ve sağlam deri eşyalar üreten köklü el sanatları ustasıdır.', clues: ['Kalın kösele derileri biz, muşta ve özel dikiş iğneleriyle işleyerek dayanıklı ürünler yaparım.', 'Atlar için eyer, dizgin, gem kayışı ve koşum takımları üretmek en kadim uzmanlığımdır.', 'Günümüzde ayrıca el yapımı hakiki deri kemer, çanta ve kılıflar da üretirim.', 'Deri işleyerek at koşum takımı ve eyer yapan geleneksel zanaatkarım.'] },
+            { name: 'ŞARAPÇI', diff: 'zor', tpl: 'food_trade', desc: 'Şarap ticareti yapan, mahzen işleten veya şarap sunumu ve satışı konusunda uzmanlaşmış esnaftır.', clues: ['Farklı üzüm bağlarından gelen yıllanmış şişelerin sergilendiği özel bir kav veya dükkan işletirim.', 'Müşterilere yemeklerin yanına hangi üzüm türünün ve rekoltenin yakışacağını öneririm.', 'Şarap ticareti ve perakende satışıyla uğraşan geleneksel esnafım.', 'Şarap satışı ve ticareti yapan kişiyim.'] },
+            { name: 'SEYİS', diff: 'zor', tpl: 'nature_animal', desc: 'Atların beslenmesi, tımar edilmesi, ahır temizliği ve yarışlara hazırlanmasıyla ilgilenen bakım görevlisidir.', clues: ['Haralarda ve hipodrom ahırlarında safkan yarış atlarının günlük bakımını üstlenirim.', 'Atların tüylerini kaşağı ile tımar eder, nallarını kontrol eder ve yemlerini veririm.', 'Jokeylerin yarışa çıkacağı atları sakinleştiren ve en iyi formda tutan bakım uzmanıyım.', 'Atların bakım ve beslenmesinden sorumlu ahır görevlisiyim.'] },
+            { name: 'SİCİL MEMURU', diff: 'zor', tpl: 'law_admin', desc: 'Kurum çalışanlarının, öğrencilerin veya ticari işletmelerin resmi özlük ve kütük kayıtlarını tutan görevlidir.', clues: ['Ticaret odalarında, adliyelerde veya kurumların insan kaynakları arşivlerinde görev yaparım.', 'Kişilerin veya şirketlerin kuruluş, terfi, disiplin ve resmi kimlik kayıtlarını kütüklere işlerim.', 'Resmi sicil gazetesi ilanları ve özlük dosyalarının doğruluğundan sorumlu büro memuruyum.', 'Resmi kütük ve özlük kayıtlarını tutan memurum.'] },
+            { name: 'ŞİFRE ÇÖZÜMLEYİCİ', diff: 'zor', tpl: 'tech_science', desc: 'Gizli mesajları, kriptolu yazışmaları ve karmaşık algoritmaları matematiksel yöntemlerle çözen kriptanalisttir.', clues: ['Harf frekansları, matematiksel algoritmalar ve gizli anahtarlar üzerinde çalışırım.', 'İstihbarat veya siber güvenlik birimlerinde şifrelenmiş gizli mesajların anlamını ortaya çıkarırım.', 'İkinci Dünya Savaşı\'ndaki Enigma makinesini çözen Alan Turing bu alanın en ünlü ismidir.', 'Kriptolu metinleri ve gizli şifreleri çözen kriptanalistim.'] },
+            { name: 'SİMYACI', diff: 'zor', tpl: 'tech_science', desc: 'Orta Çağ’da değersiz madenleri altına dönüştürmeye ve ölümsüzlük iksirini bulmaya çalışan eski çağ araştırmacısıdır.', clues: ['Modern kimya biliminin temellerini atan, imbikler ve fırınlarla çalışan kadim araştırmacıyım.', 'En büyük hayalim kurşun veya bakır gibi değersiz madenleri "Felsefe Taşı" yardımıyla altına çevirmektir.', 'Ayrıca tüm hastalıkları iyileştiren "Ölümsüzlük İksiri"ni (Ab-ı Hayat) ararım.', 'Orta Çağ\'da madenleri altına çevirmeye çalışan eski çağ bilginidir.'] },
+            { name: 'SON ÜTÜCÜ', diff: 'zor', tpl: 'textile_fashion', desc: 'Konfeksiyon fabrikalarında dikimi tamamlanan giysilerin paketlenmeden önceki son buharlı ütüsünü yapan tekstil işçisidir.', clues: ['Tekstil atölyelerinde dikimi biten gömlek, ceket ve pantolonların son durağı benim tezgahımdır.', 'Yüksek basınçlı sanayi tipi buhar ütüleriyle giysideki en ufak kırışıklığı gideririm.', 'Ürünler mağaza askılarına ve paketlere girmeden önceki kusursuz görünümünü kazandırırım.', 'Konfeksiyonda bitmiş ürünlere paketleme öncesi son ütüyü yapan işçiyim.'] },
+            { name: 'SORGU HÂKİMİ', diff: 'zor', tpl: 'law_admin', desc: 'Ceza soruşturması aşamasında şüphelilerin ifadesini alan, tutuklama veya serbest bırakma kararı veren yargıçtır.', clues: ['Dava henüz mahkemede görülmeden önceki soruşturma aşamasında görev alırım.', 'Savcının talebi üzerine şüpheliyi sorgular, tutuklama veya adli kontrol kararı veririm.', 'Günümüzde hukuk sistemimizde görevimi büyük ölçüde Sulh Ceza Hâkimlikleri devralmıştır.', 'Soruşturma aşamasında şüphelileri sorgulayıp karar veren yargıcım.'] },
+            { name: 'STENOGRAF', diff: 'zor', tpl: 'law_admin', desc: 'Konuşmaları söylendiği hızda özel kısaltma işaretleri veya steno makinesiyle kelimesi kelimesine yazıya döken uzmandır.', clues: ['Meclis oturumlarında ve mahkeme salonlarında konuşmacıların hızına yetişerek kayıt tutarım.', 'Normal alfabe yerine hece ve kelimeleri temsil eden özel semboller ve kısaltmalar kullanırım.', 'Dakikada yüzlerce kelimeyi kaçırmadan yazıya geçirebilen hızlı kayıt uzmanıyım.', 'Konuşmaları özel işaretlerle çok hızlı yazıya geçiren tutanak uzmanıyım.'] },
+            { name: 'SUFLÖR', diff: 'zor', tpl: 'media_art', desc: 'Tiyatro oyunlarında sahne kenarında gizlenerek oyunculara unuttukları replikleri fısıltıyla hatırlatan görevlidir.', clues: ['Tiyatro sahnesinin ön kenarındaki özel bölmede (suflör kabini) izleyicilere görünmeden otururum.', 'Elimdeki oyun metnini satır satır takip eder, heyecanlanıp sözünü unutan oyuncuya fısıldarım.', 'Canlı tiyatro gösterisinin kesintiye uğramadan akmasını sağlayan gizli kahramanım.', 'Tiyatroda oyunculara unuttukları sözleri fısıldayan sahne görevlisiyim.'] },
+            { name: 'SULH HÂKİMİ', diff: 'zor', tpl: 'law_admin', desc: 'Kira anlaşmazlıkları, miras paylaşımı ve hafif uyuşmazlıklara bakan sulh mahkemesi yargıcıdır.', clues: ['Adliyelerde kira tespit, tahliye, ortaklığın giderilmesi ve veraset ilamı davalarına bakarım.', 'Taraflar arasındaki hukuki uyuşmazlıkları hızlı ve basit yargılama usulüyle çözerim.', 'Hukuk ve ceza alanlarında sulh mahkemelerinde görev yapan yargıçlık makamıyım.', 'Sulh mahkemelerinde davalara bakan yargıcım.'] },
+            { name: 'SÜRVEYAN', diff: 'zor', tpl: 'craft_industry', desc: 'İnşaat şantiyelerinde veya liman gemi yüklemelerinde işlerin projeye uygun yürümesini denetleyen gözetmendir.', clues: ['İnşaat şantiyelerinde veya limanlardaki gemi yükleme-boşaltma sahalarında denetim yaparım.', 'Mühendislerin ve mimarların çizdiği projelerin sahada eksiksiz uygulanıp uygulanmadığını kontrol ederim.', 'Fransızca "gözetmen" anlamına gelen unvanımla saha kontrolü ve raporlama yaparım.', 'Şantiye ve denizcilik işlemlerinde teknik gözetmenlik yapan kontrolörüm.'] },
+            { name: 'SUSUZ ARAÇ YIKAMA', diff: 'zor', tpl: 'craft_industry', desc: 'Özel bitkisel solüsyonlar ve mikrofiber bezler kullanarak su harcamadan otomobil temizliği yapan hizmet görevlisidir.', clues: ['Hortum, köpük tankı ve tonlarca su kullanmadan otomobillerin dış yüzeyini parlatırım.', 'Özel polimer bazlı spreylerle kiri yüzeye zarar vermeden hapseder ve mikrofiber bezle silerim.', 'Alışveriş merkezi otoparklarında su tasarrufu sağlayarak araç temizliği yaparım.', 'Su kullanmadan özel solüsyonlarla otomobil temizleyen görevliyim.'] },
+            { name: 'TABAKÇI', diff: 'zor', tpl: 'craft_industry', desc: 'Ham hayvan postlarını kimyasal ve bitkisel işlemlerden geçirerek işlenebilir yumuşak deriye dönüştüren ustadır.', clues: ['Deri sanayisinde (debbağhane) ham postları kıllarından ve yağlarından arındırırım.', 'Sepileme adı verilen işlemle postların çürümesini önleyip ayakkabı ve çanta derisi haline getiririm.', 'Anadolu geleneğinde "Debbağ" olarak bilinen köklü deri işleme ustasıyım.', 'Ham postları işleyerek kullanılabilir deri haline getiren debbağ ustasıyım.'] },
+            { name: 'TAŞLAYICI', diff: 'zor', tpl: 'craft_industry', desc: 'Metal veya taş parçaların yüzeyini aşındırıcı disklerle pürüzsüzleştiren, parlatan veya keskinleştiren sanayi işçisidir.', clues: ['Yüksek devirde dönen zımpara taşları ve spiral makineleriyle metal yüzeyleri pürüzsüzleştiririm.', 'Kaynak çapaklarını temizler, bıçak ağızlarını biler veya hassas metal ölçüleri ayarlarım.', 'Koruyucu gözlük ve siperlik takarak kıvılcımlar eşliğinde metal yüzey işlerim.', 'Metal ve sert yüzeyleri aşındırarak düzelten ve parlatan ustayım.'] },
+            { name: 'TEFECİ', diff: 'zor', tpl: 'law_admin', desc: 'Yasal faiz sınırlarının çok üzerinde yüksek kazanç karşılığında kişilere borç para veren yasa dışı kişi.', clues: ['Banka kredisine ulaşamayan zor durumdaki kişilere senet karşılığında yüksek faizle borç veririm.', 'Yasal finans kurumlarının dışında, yüksek faiz oranlarıyla haksız kazanç sağlayan kişiyim.', 'Türk Ceza Kanunu\'na göre faaliyetim suç sayılır ve ağır yaptırımlara tabidir.', 'Yüksek faizle yasa dışı borç para veren kişiyim.'] },
+            { name: 'ŞAHİNCİ', diff: 'zor', tpl: 'nature_animal', desc: 'Şahin ve doğan gibi yırtıcı kuşları eğiterek avcılık veya havaalanı kuş kontrolünde kullanan uzmandır.', clues: ['Kalın deri eldivenimin üzerine konan yırtıcı kuşları sabırla eğitirim.', 'Osmanlı saray teşkilatında da önemli yeri olan yırtıcı kuşlarla avlanma geleneğini yaşatırım.', 'Günümüzde havaalanlarında uçak motorlarına zarar verebilecek kuş sürülerini uzaklaştırmada da görev alırım.', 'Şahin ve doğan gibi yırtıcı kuşları eğiten uzmanım.'] },
+            { name: 'ROT BALANSÇI', diff: 'zor', tpl: 'craft_industry', desc: 'Otomobil tekerleklerinin açı ayarlarını ve ağırlık dengesini özel makinelerle ayarlayan oto servis ustasıdır.', clues: ['Otomobilin yüksek hızda direksiyon titremesi yapmasını ve sağa-sola çekmesini önlerim.', 'Jantlara küçük kurşun veya çinko ağırlıklar takarak tekerleğin merkezkaç dengesini sağlarım.', 'Ön düzen ve tekerlek açı ayarlarını lazerli cihazlarla milimetrik olarak düzenlerim.', 'Araçların tekerlek denge ve ön düzen ayarlarını yapan ustayım.'] },
+
+            // --- İMKANSIZ (4 Meslek - Çok niş teknik/tekstil/denizcilik ve uzun resmi unvanlar) ---
+            { name: 'REMAYÖZCÜ', diff: 'imkansiz', tpl: 'textile_fashion', desc: 'Triko ve örgü giysilerin yaka, kol ve omuz parçalarını ilmek ilmek birbirine birleştiren tekstil ustasıdır.', clues: ['Triko ve kazak üretim atölyelerinde yuvarlak iğneli özel bir dikiş makinesi kullanırım.', 'Örülmüş kazakların yaka ve kol parçalarını tek tek iğnelere geçirerek görünmez dikişle birleştiririm.', 'İlmek kaçırmadan büyük bir dikkatle örgü parçalarını bir araya getiren tekstil uzmanıyım.', 'Triko giysilerin yaka ve kol ilmeklerini makinede birleştiren tekstil işçisiyim.'] },
+            { name: 'ŞİMŞİRCİ', diff: 'imkansiz', tpl: 'craft_industry', desc: 'Sert ve sık dokulu şimşir ağacından kaşık, tarak, baston ve oymalı ahşap eşyalar üreten geleneksel zanaatkardır.', clues: ['Karadeniz bölgesinde yetişen, çok sert ve parlak dokulu özel bir ağaç türünü işlerim.', 'Bu dayanıklı ağaçtan yemek kaşıkları, taraklar, bastonlar ve sedef kakmalı kutular oyarım.', 'Ahşap oymacılığının en zorlu ağaç türlerinden biriyle çalışan geleneksel ustayım.', 'Şimşir ağacından kaşık ve ahşap eşya oyan zanaatkarım.'] },
+            { name: 'SINIRLI BAŞ MAKİNİST', diff: 'imkansiz', tpl: 'transport_sea', desc: 'Belirli gros tonaj ve makine gücü sınırları dahilindeki gemilerin makine dairesinden sorumlu yetkili denizcilik zabitidir.', clues: ['Denizcilik müsteşarlığı yeterlilik belgesiyle gemilerin makine dairesini yönetirim.', '3000 kW makine gücüne kadar olan gemilerde baş mühendis/makinist yetkisiyle görev yaparım.', 'Geminin ana motorları, jeneratörleri ve yakıt sistemlerinin denizdeki en üst düzey sorumlusuyum.', 'Belirli güç sınırındaki gemilerin makine dairesini yöneten baş makinistim.'] },
+            { name: 'ŞARKÜTERİ, GIDA PAZARLARI VE BAKKAL SATIŞ ELEMANI', diff: 'imkansiz', tpl: 'food_trade', desc: 'İŞKUR meslek kodlarında yer alan, gıda perakende noktalarında reyonda satış ve müşteri hizmeti sunan resmi meslek unvanıdır.', clues: ['Resmi meslek sınıflandırma sistemlerinde üç farklı gıda satış noktasını bir arada barındıran uzun bir unvanım.', 'Peynir-zeytin tezgahları, semt marketleri ve mahalle dükkanlarındaki satış görevlilerini kapsarım.', 'Unvanım sırasıyla kahvaltılık dükkanı, gıda pazarı ve mahalle bakkalı kelimelerini içerir.', 'İŞKUR kayıtlarında geçen 7 kelimelik gıda perakende satış görevlisi unvanıyım.'] }
+        ];
+
+        // Veritabanını sahne SVG'leri ile zenginleştir
+        const PROFESSIONS = RAW_PROFESSIONS.map((item, idx) => ({
+            id: `prof_${idx}`,
+            name: item.name,
+            diff: item.diff,
+            description: item.desc,
+            clues: item.clues,
+            svg: SCENE_TEMPLATES[item.tpl](
+                ['#0284c7', '#7c3aed', '#d97706', '#15803d', '#db2777'][idx % 5],
+                ['#38bdf8', '#c084fc', '#fbbf24', '#4ade80', '#f472b6'][idx % 5]
+            )
+        }));
+
+        /**
+         * OYUN DURUM YÖNETİMİ (State)
+         */
+        const state = {
+            selectedDifficulty: 'normal',
+            selectedRoundCount: 10,
+            timedMode: false,
+            timerInterval: null,
+            timeLeft: 40,
+            maxTime: 40,
+            deck: [],
+            currentIndex: 0,
+            totalScore: 0,
+            streak: 0,
+            unlockedClues: 1,
+            revealedLetterIndices: new Set(),
+            choicesShown: false,
+            penaltyPoints: 0,
+            roundResolved: false,
+            history: []
+        };
+
+        const DIFF_META = {
+            kolay: { label: 'KOLAY', time: 45, badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
+            normal: { label: 'NORMAL', time: 40, badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/30' },
+            zor: { label: 'ZOR', time: 35, badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
+            imkansiz: { label: 'İMKANSIZ', time: 30, badgeClass: 'bg-rose-500/20 text-rose-300 border-rose-500/30' },
+            karisik: { label: 'KARIŞIK', time: 40, badgeClass: 'bg-purple-500/20 text-purple-300 border-purple-500/30' }
+        };
+
+        // DOM Referansları
+        const els = {
+            startScreen: document.getElementById('startScreen'),
+            gameScreen: document.getElementById('gameScreen'),
+            endScreen: document.getElementById('endScreen'),
+            hudPanel: document.getElementById('hudPanel'),
+            hudDifficultyBadge: document.getElementById('hudDifficultyBadge'),
+            hudTimerBox: document.getElementById('hudTimerBox'),
+            timerText: document.getElementById('timerText'),
+            timerBarContainer: document.getElementById('timerBarContainer'),
+            timerProgressBar: document.getElementById('timerProgressBar'),
+            roundDisplay: document.getElementById('roundDisplay'),
+            potentialScoreDisplay: document.getElementById('potentialScoreDisplay'),
+            totalScoreDisplay: document.getElementById('totalScoreDisplay'),
+            streakBadge: document.getElementById('streakBadge'),
+            sceneContainer: document.getElementById('sceneContainer'),
+            wordLengthBadge: document.getElementById('wordLengthBadge'),
+            letterSlots: document.getElementById('letterSlots'),
+            buyLetterBtn: document.getElementById('buyLetterBtn'),
+            cluesContainer: document.getElementById('cluesContainer'),
+            revealNextClueBtn: document.getElementById('revealNextClueBtn'),
+            guessForm: document.getElementById('guessForm'),
+            guessInput: document.getElementById('guessInput'),
+            submitGuessBtn: document.getElementById('submitGuessBtn'),
+            feedbackBox: document.getElementById('feedbackBox'),
+            feedbackText: document.getElementById('feedbackText'),
+            toggleChoicesBtn: document.getElementById('toggleChoicesBtn'),
+            choicesGrid: document.getElementById('choicesGrid'),
+            skipRoundBtn: document.getElementById('skipRoundBtn'),
+            nextRoundBtn: document.getElementById('nextRoundBtn'),
+            roundResultModal: document.getElementById('roundResultModal'),
+            resultIconWrapper: document.getElementById('resultIconWrapper'),
+            resultTitle: document.getElementById('resultTitle'),
+            resultSubtitle: document.getElementById('resultSubtitle'),
+            resultProfessionName: document.getElementById('resultProfessionName'),
+            resultProfessionDesc: document.getElementById('resultProfessionDesc'),
+            resultEarnedPoints: document.getElementById('resultEarnedPoints'),
+            resultSpeedBonusBox: document.getElementById('resultSpeedBonusBox'),
+            resultSpeedBonus: document.getElementById('resultSpeedBonus'),
+            resultTotalPoints: document.getElementById('resultTotalPoints'),
+            modalNextBtn: document.getElementById('modalNextBtn'),
+            finalRankText: document.getElementById('finalRankText'),
+            finalModeInfo: document.getElementById('finalModeInfo'),
+            finalTotalScore: document.getElementById('finalTotalScore'),
+            finalCorrectCount: document.getElementById('finalCorrectCount'),
+            finalAccuracy: document.getElementById('finalAccuracy'),
+            summaryHistoryList: document.getElementById('summaryHistoryList')
+        };
+
+        // Kategori sayılarını başlangıç ekranına yaz
+        function updateCategoryCounts() {
+            ['kolay', 'normal', 'zor', 'imkansiz'].forEach(d => {
+                const count = PROFESSIONS.filter(p => p.diff === d).length;
+                const el = document.getElementById(`count-${d}`);
+                if (el) el.textContent = count;
+            });
+            const allEl = document.getElementById('count-karisik');
+            if (allEl) allEl.textContent = PROFESSIONS.length;
+        }
+        updateCategoryCounts();
+
+        function normalizeTurkish(str) {
+            if (!str) return '';
+            const map = {
+                'ç': 'c', 'Ç': 'c',
+                'ğ': 'g', 'Ğ': 'g',
+                'ı': 'i', 'I': 'i', 'İ': 'i',
+                'ö': 'o', 'Ö': 'o',
+                'ş': 's', 'Ş': 's',
+                'ü': 'u', 'Ü': 'u'
+            };
+            return str
+                .trim()
+                .split('')
+                .map(ch => map[ch] || ch)
+                .join('')
+                .toLowerCase()
+                .replace(/[^a-z0-9\s]/g, '')
+                .replace(/\s+/g, ' ');
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function getCurrentPotentialScore() {
+            const baseByClue = [1000, 750, 500, 250];
+            const base = baseByClue[state.unlockedClues - 1] || 250;
+            return Math.max(100, base - state.penaltyPoints);
+        }
+
+        function updateHUD() {
+            els.roundDisplay.textContent = `${state.currentIndex + 1} / ${state.deck.length}`;
+            els.potentialScoreDisplay.textContent = getCurrentPotentialScore();
+            els.totalScoreDisplay.textContent = state.totalScore;
+
+            if (state.streak >= 2) {
+                els.streakBadge.classList.remove('hidden');
+                els.streakBadge.textContent = `🔥 ${state.streak} Seri (+%${Math.min(50, state.streak * 10)})`;
+            } else {
+                els.streakBadge.classList.add('hidden');
+            }
+        }
+
+        /**
+         * SÜRELİ MOD ZAMANLAYICI YÖNETİMİ
+         */
+        function startRoundTimer() {
+            clearInterval(state.timerInterval);
+            if (!state.timedMode) {
+                els.hudTimerBox.classList.add('hidden');
+                els.timerBarContainer.classList.add('hidden');
+                return;
+            }
+
+            const prof = state.deck[state.currentIndex];
+            const roundDuration = state.selectedDifficulty === 'karisik'
+                ? DIFF_META[prof.diff].time
+                : DIFF_META[state.selectedDifficulty].time;
+
+            state.maxTime = roundDuration;
+            state.timeLeft = roundDuration;
+
+            els.hudTimerBox.classList.remove('hidden');
+            els.timerBarContainer.classList.remove('hidden');
+            updateTimerUI();
+
+            state.timerInterval = setInterval(() => {
+                if (state.roundResolved) {
+                    clearInterval(state.timerInterval);
+                    return;
+                }
+                state.timeLeft--;
+                updateTimerUI();
+
+                if (state.timeLeft <= 10 && state.timeLeft > 0) {
+                    sound.playTick();
+                }
+
+                if (state.timeLeft <= 0) {
+                    clearInterval(state.timerInterval);
+                    resolveRound(false, true);
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            els.timerText.textContent = `${Math.max(0, state.timeLeft)}s`;
+            const pct = Math.max(0, (state.timeLeft / state.maxTime) * 100);
+            els.timerProgressBar.style.width = `${pct}%`;
+
+            if (state.timeLeft <= 10) {
+                els.timerText.classList.remove('text-amber-400');
+                els.timerText.classList.add('text-rose-400', 'animate-pulse');
+                els.hudTimerBox.classList.add('border-rose-500/60', 'bg-rose-950/60');
+            } else {
+                els.timerText.classList.add('text-amber-400');
+                els.timerText.classList.remove('text-rose-400', 'animate-pulse');
+                els.hudTimerBox.classList.remove('border-rose-500/60', 'bg-rose-950/60');
+            }
+        }
+
+        /**
+         * OYUNU BAŞLAT
+         */
+        function startGame() {
+            sound.playClick();
+            const pool = state.selectedDifficulty === 'karisik'
+                ? PROFESSIONS
+                : PROFESSIONS.filter(p => p.diff === state.selectedDifficulty);
+
+            const shuffled = shuffleArray(pool);
+            state.deck = shuffled.slice(0, Math.min(state.selectedRoundCount, shuffled.length));
+            state.currentIndex = 0;
+            state.totalScore = 0;
+            state.streak = 0;
+            state.history = [];
+
+            const meta = DIFF_META[state.selectedDifficulty];
+            els.hudDifficultyBadge.textContent = meta.label;
+            els.hudDifficultyBadge.className = `px-2.5 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider border ${meta.badgeClass}`;
+
+            els.startScreen.classList.add('hidden');
+            els.endScreen.classList.add('hidden');
+            els.gameScreen.classList.remove('hidden');
+            els.hudPanel.classList.remove('hidden');
+
+            loadRound();
+        }
+
+        function loadRound() {
+            const prof = state.deck[state.currentIndex];
+            state.unlockedClues = 1;
+            state.revealedLetterIndices = new Set();
+            state.choicesShown = false;
+            state.penaltyPoints = 0;
+            state.roundResolved = false;
+
+            els.guessInput.value = '';
+            els.guessInput.disabled = false;
+            els.submitGuessBtn.disabled = false;
+            els.feedbackBox.classList.add('hidden');
+            els.nextRoundBtn.classList.add('hidden');
+            els.skipRoundBtn.classList.remove('hidden');
+            els.choicesGrid.classList.add('hidden');
+            els.choicesGrid.classList.remove('grid');
+            els.toggleChoicesBtn.classList.remove('hidden');
+            els.buyLetterBtn.disabled = false;
+            els.buyLetterBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            els.sceneContainer.innerHTML = prof.svg;
+
+            const pureLetters = prof.name.replace(/[^a-zA-ZçÇğĞıİöÖşŞüÜ]/g, '');
+            const wordCount = prof.name.trim().split(/\s+/).length;
+            els.wordLengthBadge.textContent = wordCount > 1
+                ? `${wordCount} Kelime • ${pureLetters.length} Harf`
+                : `${pureLetters.length} Harf`;
+
+            renderLetterSlots();
+            renderClues();
+            updateHUD();
+            startRoundTimer();
+            setTimeout(() => els.guessInput.focus(), 100);
+        }
+
+        function renderLetterSlots() {
+            const prof = state.deck[state.currentIndex];
+            const chars = prof.name.split('');
+            els.letterSlots.innerHTML = '';
+
+            chars.forEach((ch, idx) => {
+                if (ch === ' ') {
+                    const spacer = document.createElement('div');
+                    spacer.className = 'w-3 sm:w-5';
+                    els.letterSlots.appendChild(spacer);
+                } else if (ch === ',' || ch === '/') {
+                    const punct = document.createElement('div');
+                    punct.className = 'px-1 font-extrabold text-slate-400';
+                    punct.textContent = ch;
+                    els.letterSlots.appendChild(punct);
+                } else {
+                    const box = document.createElement('div');
+                    const isRevealed = state.revealedLetterIndices.has(idx) || state.roundResolved;
+                    box.className = `w-6 h-8 sm:w-7 sm:h-9 rounded-lg flex items-center justify-center font-extrabold text-xs sm:text-sm transition-all ${
+                        isRevealed
+                            ? 'bg-sky-500/25 border border-sky-400 text-sky-200 shadow-sm'
+                            : 'bg-slate-800/90 border border-white/10 text-transparent'
+                    }`;
+                    box.textContent = isRevealed ? ch : '•';
+                    els.letterSlots.appendChild(box);
+                }
+            });
+        }
+
+        function buyLetter() {
+            if (state.roundResolved) return;
+            const prof = state.deck[state.currentIndex];
+            const unrevealed = [];
+            prof.name.split('').forEach((ch, idx) => {
+                if (![' ', ',', '/'].includes(ch) && !state.revealedLetterIndices.has(idx)) {
+                    unrevealed.push(idx);
+                }
+            });
+
+            if (unrevealed.length <= 1) {
+                showFeedback('Daha fazla harf açılamaz!', 'warning');
+                return;
+            }
+
+            const randomIdx = unrevealed[Math.floor(Math.random() * unrevealed.length)];
+            state.revealedLetterIndices.add(randomIdx);
+            state.penaltyPoints += 100;
+            sound.playClueUnlock();
+
+            if (unrevealed.length - 1 <= 1) {
+                els.buyLetterBtn.disabled = true;
+                els.buyLetterBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+
+            renderLetterSlots();
+            updateHUD();
+        }
+
+        function renderClues() {
+            const prof = state.deck[state.currentIndex];
+            const pointSteps = [1000, 750, 500, 250];
+            els.cluesContainer.innerHTML = '';
+
+            prof.clues.forEach((clueText, index) => {
+                const clueNum = index + 1;
+                const isUnlocked = clueNum <= state.unlockedClues;
+                const isNextToUnlock = clueNum === state.unlockedClues + 1;
+
+                const card = document.createElement('div');
+                card.className = `clue-card rounded-2xl p-4 ${isUnlocked ? 'clue-unlocked' : 'clue-locked'}`;
+
+                if (isUnlocked) {
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-sky-400">
+                                ${clueNum}. İpucu
+                            </span>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300">
+                                ${pointSteps[index]} Puan Seviyesi
+                            </span>
+                        </div>
+                        <p class="text-sm sm:text-[15px] text-slate-100 leading-relaxed font-medium">
+                            ${clueText}
+                        </p>
+                    `;
+                } else {
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-slate-400">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div class="text-sm font-bold text-slate-300">${clueNum}. İpucu Kilitli</div>
+                                    <div class="text-xs text-slate-400">
+                                        ${isNextToUnlock ? 'Açmak için tıkla (-250 Puan)' : 'Önceki ipucunu açmalısın'}
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="text-xs font-bold text-amber-400/90 bg-amber-500/10 px-2.5 py-1 rounded-lg">
+                                ${pointSteps[index]} Puan
+                            </span>
+                        </div>
+                    `;
+
+                    if (isNextToUnlock && !state.roundResolved) {
+                        card.addEventListener('click', unlockNextClue);
+                    }
+                }
+
+                els.cluesContainer.appendChild(card);
+            });
+
+            if (state.unlockedClues >= 4 || state.roundResolved) {
+                els.revealNextClueBtn.disabled = true;
+                els.revealNextClueBtn.classList.add('opacity-40', 'cursor-not-allowed');
+            } else {
+                els.revealNextClueBtn.disabled = false;
+                els.revealNextClueBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+            }
+        }
+
+        function unlockNextClue() {
+            if (state.roundResolved || state.unlockedClues >= 4) return;
+            state.unlockedClues++;
+            sound.playClueUnlock();
+            renderClues();
+            updateHUD();
+        }
+
+        function showMultipleChoices() {
+            if (state.roundResolved || state.choicesShown) return;
+            state.choicesShown = true;
+            state.penaltyPoints += 150;
+            sound.playClueUnlock();
+            updateHUD();
+
+            const currentProf = state.deck[state.currentIndex];
+            const sameDiffPool = PROFESSIONS.filter(p => p.id !== currentProf.id && p.diff === currentProf.diff);
+            const fallbackPool = PROFESSIONS.filter(p => p.id !== currentProf.id);
+            const sourcePool = sameDiffPool.length >= 3 ? sameDiffPool : fallbackPool;
+
+            const distractors = shuffleArray(sourcePool).slice(0, 3);
+            const options = shuffleArray([currentProf, ...distractors]);
+            els.choicesGrid.innerHTML = '';
+
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'p-2.5 rounded-xl bg-slate-800/90 hover:bg-sky-500/20 border border-white/10 hover:border-sky-400 text-xs font-bold text-slate-200 transition text-center';
+                btn.textContent = opt.name;
+                btn.addEventListener('click', () => {
+                    els.guessInput.value = opt.name;
+                    handleGuessCheck(opt.name);
+                });
+                els.choicesGrid.appendChild(btn);
+            });
+
+            els.toggleChoicesBtn.classList.add('hidden');
+            els.choicesGrid.classList.remove('hidden');
+            els.choicesGrid.classList.add('grid');
+        }
+
+        function showFeedback(msg, type = 'error') {
+            els.feedbackBox.classList.remove('hidden', 'bg-rose-500/20', 'border-rose-500/40', 'text-rose-300', 'bg-amber-500/20', 'border-amber-500/40', 'text-amber-300', 'bg-emerald-500/20', 'border-emerald-500/40', 'text-emerald-300');
+            if (type === 'error') {
+                els.feedbackBox.classList.add('bg-rose-500/20', 'border', 'border-rose-500/40', 'text-rose-300');
+            } else if (type === 'warning') {
+                els.feedbackBox.classList.add('bg-amber-500/20', 'border', 'border-amber-500/40', 'text-amber-300');
+            } else {
+                els.feedbackBox.classList.add('bg-emerald-500/20', 'border', 'border-emerald-500/40', 'text-emerald-300');
+            }
+            els.feedbackText.textContent = msg;
+        }
+
+        function handleGuessCheck(rawGuess) {
+            if (state.roundResolved) return;
+            const userNorm = normalizeTurkish(rawGuess);
+
+            if (!userNorm) {
+                showFeedback('Lütfen bir meslek adı yazın.', 'warning');
+                return;
+            }
+
+            const prof = state.deck[state.currentIndex];
+            const targetNorm = normalizeTurkish(prof.name);
+
+            if (userNorm === targetNorm) {
+                resolveRound(true, false);
+            } else {
+                sound.playWrong();
+                els.guessInput.classList.add('animate-shake', 'border-rose-500');
+                setTimeout(() => {
+                    els.guessInput.classList.remove('animate-shake', 'border-rose-500');
+                }, 450);
+
+                if (state.unlockedClues < 4) {
+                    showFeedback('Yanlış tahmin! Yeni bir ipucu açabilir veya tekrar deneyebilirsin.', 'error');
+                } else {
+                    showFeedback('Yanlış tahmin! Harf almayı veya 4 şık açmayı deneyebilirsin.', 'error');
+                }
+            }
+        }
+
+        function resolveRound(isCorrect, isTimeout = false) {
+            state.roundResolved = true;
+            clearInterval(state.timerInterval);
+
+            const prof = state.deck[state.currentIndex];
+            let baseEarned = 0;
+            let speedBonus = 0;
+
+            if (isCorrect) {
+                state.streak++;
+                const streakMultiplier = 1 + Math.min(0.5, (state.streak - 1) * 0.1);
+                baseEarned = Math.round(getCurrentPotentialScore() * streakMultiplier);
+                if (state.timedMode && state.timeLeft > 0) {
+                    speedBonus = state.timeLeft * 5;
+                }
+            } else {
+                state.streak = 0;
+            }
+
+            const totalRoundEarned = baseEarned + speedBonus;
+            state.totalScore += totalRoundEarned;
+
+            state.history.push({
+                name: prof.name,
+                diff: prof.diff,
+                correct: isCorrect,
+                timeout: isTimeout,
+                earned: totalRoundEarned,
+                cluesUsed: state.unlockedClues
+            });
+
+            els.guessInput.disabled = true;
+            els.submitGuessBtn.disabled = true;
+            els.skipRoundBtn.classList.add('hidden');
+            els.nextRoundBtn.classList.remove('hidden');
+
+            renderLetterSlots();
+            renderClues();
+            updateHUD();
+
+            if (isCorrect) {
+                sound.playSuccess();
+                els.resultIconWrapper.className = 'w-16 h-16 mx-auto mb-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center';
+                els.resultIconWrapper.innerHTML = `
+                    <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                    </svg>
+                `;
+                els.resultTitle.textContent = 'Harika Tahmin!';
+                els.resultTitle.className = 'text-2xl font-extrabold mb-1 text-emerald-400';
+                els.resultSubtitle.textContent = `${state.unlockedClues}. ipucu aşamasında doğru bildin.`;
+                els.resultEarnedPoints.textContent = `+${baseEarned}`;
+                els.resultEarnedPoints.className = 'text-lg font-extrabold text-amber-400';
+
+                if (speedBonus > 0) {
+                    els.resultSpeedBonusBox.classList.remove('hidden');
+                    els.resultSpeedBonus.textContent = `+${speedBonus}`;
+                } else {
+                    els.resultSpeedBonusBox.classList.add('hidden');
+                }
+            } else {
+                sound.playWrong();
+                els.resultIconWrapper.className = 'w-16 h-16 mx-auto mb-4 rounded-2xl bg-rose-500/20 border border-rose-500/40 text-rose-400 flex items-center justify-center';
+                els.resultIconWrapper.innerHTML = `
+                    <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                `;
+                els.resultTitle.textContent = isTimeout ? 'Süre Doldu!' : 'Pas Geçildi';
+                els.resultTitle.className = 'text-2xl font-extrabold mb-1 text-rose-400';
+                els.resultSubtitle.textContent = isTimeout ? 'Zaman dolduğu için tur sona erdi.' : 'Bu turdan puan kazanamadın.';
+                els.resultEarnedPoints.textContent = '0';
+                els.resultEarnedPoints.className = 'text-lg font-extrabold text-slate-400';
+                els.resultSpeedBonusBox.classList.add('hidden');
+            }
+
+            els.resultProfessionName.textContent = prof.name;
+            els.resultProfessionDesc.textContent = prof.description;
+            els.resultTotalPoints.textContent = state.totalScore;
+
+            const isLastRound = state.currentIndex + 1 >= state.deck.length;
+            els.modalNextBtn.textContent = isLastRound ? 'Sonuçları Gör' : 'Sonraki Mesleğe Geç';
+
+            els.roundResultModal.classList.remove('hidden');
+        }
+
+        function advanceToNext() {
+            sound.playClick();
+            els.roundResultModal.classList.add('hidden');
+
+            if (state.currentIndex + 1 < state.deck.length) {
+                state.currentIndex++;
+                loadRound();
+            } else {
+                showEndScreen();
+            }
+        }
+
+        function showEndScreen() {
+            sound.playGameOver();
+            clearInterval(state.timerInterval);
+            els.gameScreen.classList.add('hidden');
+            els.hudPanel.classList.add('hidden');
+            els.timerBarContainer.classList.add('hidden');
+            els.endScreen.classList.remove('hidden');
+
+            const totalRounds = state.deck.length;
+            const correctCount = state.history.filter(h => h.correct).length;
+            const accuracy = Math.round((correctCount / totalRounds) * 100);
+            const maxPossible = totalRounds * 1000;
+            const scoreRatio = state.totalScore / maxPossible;
+
+            let rankTitle = 'Meraklı Gözlemci';
+            if (scoreRatio >= 0.85) rankTitle = 'Efsanevi Meslek Dehası';
+            else if (scoreRatio >= 0.65) rankTitle = 'Usta Meslek Dedektifi';
+            else if (scoreRatio >= 0.4) rankTitle = 'Deneyimli Araştırmacı';
+
+            const modeLabel = DIFF_META[state.selectedDifficulty].label;
+            const timeLabel = state.timedMode ? 'Süreli Mod' : 'Klasik Süre';
+
+            els.finalRankText.textContent = rankTitle;
+            els.finalModeInfo.textContent = `${modeLabel} Seviye • ${timeLabel} • ${totalRounds} Tur`;
+            els.finalTotalScore.textContent = state.totalScore;
+            els.finalCorrectCount.textContent = `${correctCount} / ${totalRounds}`;
+            els.finalAccuracy.textContent = `%${accuracy}`;
+
+            els.summaryHistoryList.innerHTML = '';
+            state.history.forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between p-3 rounded-xl bg-slate-900/75 border border-white/5 text-sm';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-6 h-6 shrink-0 rounded-lg flex items-center justify-center text-xs font-bold ${
+                            item.correct ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'
+                        }">
+                            ${idx + 1}
+                        </span>
+                        <span class="font-bold text-slate-200 truncate">${item.name}</span>
+                        <span class="text-[11px] text-slate-500 shrink-0">(${item.cluesUsed} ipucu)</span>
+                    </div>
+                    <span class="font-extrabold shrink-0 ml-2 ${item.correct ? 'text-amber-400' : 'text-slate-500'}">
+                        ${item.correct ? `+${item.earned} Puan` : (item.timeout ? 'Süre Doldu' : 'Pas')}
+                    </span>
+                `;
+                els.summaryHistoryList.appendChild(row);
+            });
+        }
+
+        /**
+         * BAŞLANGIÇ EKRANI ETKİLEŞİMLERİ
+         */
+        document.querySelectorAll('.diff-select-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                sound.playClick();
+                document.querySelectorAll('.diff-select-btn').forEach(b => {
+                    b.className = b.className.replace(/bg-(emerald|sky|amber|rose|purple)-500\/20 border-2 border-(emerald|sky|amber|rose|purple)-400 shadow-lg shadow-(emerald|sky|amber|rose|purple)-500\/10/g, 'bg-slate-900/80 border border-white/10');
+                });
+                const diff = btn.dataset.diff;
+                state.selectedDifficulty = diff;
+
+                const colorMap = {
+                    kolay: 'bg-emerald-500/20 border-2 border-emerald-400 shadow-lg shadow-emerald-500/10',
+                    normal: 'bg-sky-500/20 border-2 border-sky-400 shadow-lg shadow-sky-500/10',
+                    zor: 'bg-amber-500/20 border-2 border-amber-400 shadow-lg shadow-amber-500/10',
+                    imkansiz: 'bg-rose-500/20 border-2 border-rose-400 shadow-lg shadow-rose-500/10',
+                    karisik: 'bg-purple-500/20 border-2 border-purple-400 shadow-lg shadow-purple-500/10'
+                };
+                btn.classList.remove('bg-slate-900/80', 'border', 'border-white/10');
+                btn.classList.add(...colorMap[diff].split(' '));
+
+                // İmkansız modda 4 meslek olduğundan tur bilgisini güncelle
+                const available = diff === 'karisik' ? PROFESSIONS.length : PROFESSIONS.filter(p => p.diff === diff).length;
+                const noteEl = document.getElementById('roundLimitNote');
+                noteEl.textContent = available < state.selectedRoundCount
+                    ? `Bu modda toplam ${available} meslek var`
+                    : 'Oyun başına soru adedi';
+            });
+        });
+
+        // Süreli Mod Anahtarı
+        const timedToggleBtn = document.getElementById('timedModeToggle');
+        const timedToggleKnob = document.getElementById('timedToggleKnob');
+        const timedModeDesc = document.getElementById('timedModeDesc');
+
+        timedToggleBtn.addEventListener('click', () => {
+            sound.playClick();
+            state.timedMode = !state.timedMode;
+            timedToggleBtn.setAttribute('aria-pressed', String(state.timedMode));
+            if (state.timedMode) {
+                timedToggleBtn.classList.remove('bg-slate-700');
+                timedToggleBtn.classList.add('bg-amber-500');
+                timedToggleKnob.classList.add('translate-x-6');
+                timedModeDesc.textContent = 'Açık • Zorluğa göre geri sayım & hız bonusu';
+                timedModeDesc.classList.replace('text-slate-400', 'text-amber-300');
+            } else {
+                timedToggleBtn.classList.add('bg-slate-700');
+                timedToggleBtn.classList.remove('bg-amber-500');
+                timedToggleKnob.classList.remove('translate-x-6');
+                timedModeDesc.textContent = 'Kapalı • Rahat düşünme süresi';
+                timedModeDesc.classList.replace('text-amber-300', 'text-slate-400');
+            }
+        });
+
+        document.querySelectorAll('.round-select-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                sound.playClick();
+                document.querySelectorAll('.round-select-btn').forEach(b => {
+                    b.classList.remove('bg-sky-500', 'text-white', 'shadow');
+                    b.classList.add('text-slate-400');
+                });
+                btn.classList.add('bg-sky-500', 'text-white', 'shadow');
+                btn.classList.remove('text-slate-400');
+                state.selectedRoundCount = parseInt(btn.dataset.rounds, 10);
+            });
+        });
+
+        document.getElementById('startGameBtn').addEventListener('click', startGame);
+        document.getElementById('playAgainBtn').addEventListener('click', startGame);
+        document.getElementById('backToMenuBtn').addEventListener('click', () => {
+            sound.playClick();
+            els.endScreen.classList.add('hidden');
+            els.startScreen.classList.remove('hidden');
+        });
+
+        els.guessForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            handleGuessCheck(els.guessInput.value);
+        });
+
+        els.revealNextClueBtn.addEventListener('click', unlockNextClue);
+        els.buyLetterBtn.addEventListener('click', buyLetter);
+        els.toggleChoicesBtn.addEventListener('click', showMultipleChoices);
+
+        els.skipRoundBtn.addEventListener('click', () => {
+            if (!state.roundResolved) resolveRound(false, false);
+        });
+
+        els.nextRoundBtn.addEventListener('click', advanceToNext);
+        els.modalNextBtn.addEventListener('click', advanceToNext);
+
+        document.getElementById('soundToggleBtn').addEventListener('click', () => {
+            sound.enabled = !sound.enabled;
+            document.getElementById('soundOnIcon').classList.toggle('hidden', !sound.enabled);
+            document.getElementById('soundOffIcon').classList.toggle('hidden', sound.enabled);
+            if (sound.enabled) sound.playClick();
+        });
+    </script>
+</body>
+</html>
