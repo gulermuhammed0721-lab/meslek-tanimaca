@@ -1,0 +1,12 @@
+{
+  "background_color": "#a5e04d",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Meslek Tanımaca",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Meslek Tanımaca",
+  "start_url": "/",
+  "theme_color": "#27d7b1",
+  "description": "100 mesleği ipuçları ve süre yarışıyla tahmin ettiğin bilgi oyunu"
+}
